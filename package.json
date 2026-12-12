@@ -1,0 +1,18 @@
+{
+  "name": "thuy-dinh-ho-tam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thủy Đình Hồ Tâm — Khu vườn đảo hồ 3D tương tác bằng Three.js & WebGL2 (by BinhLN1105)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
