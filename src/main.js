@@ -68,6 +68,29 @@ const seasonFrom = new THREE.Vector4(1, 0, 0, 0);
 const seasonTo = seasonFrom.clone();
 let seasonChangeTime = -10;
 
+// Weather presets: [rain, windStrength, 0, 0]
+const SEASON_LABELS = ['Mùa Xuân', 'Mùa Hạ', 'Mùa Thu', 'Mùa Đông'];
+const WEATHER_PRESETS = [
+  { label: 'Quang đãng', rain: 0, wind: 0 },
+  { label: 'Mưa rào', rain: 0.72, wind: 0.42 },
+  { label: 'Mưa bão · Gió mạnh', rain: 1.0, wind: 1.0 },
+];
+let currentWeather = 0;
+const weatherFrom = new THREE.Vector4(0, 0, 0, 0);
+const weatherTo = weatherFrom.clone();
+let weatherChangeTime = -10;
+
+const toastEl = document.querySelector('#toast');
+let toastTimer = null;
+
+function showToast(text) {
+  if (!toastEl) return;
+  toastEl.textContent = text;
+  toastEl.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2300);
+}
+
 function setSeason(index) {
   const next = (index + 4) % 4;
   if (next === currentSeason) return;
@@ -77,7 +100,22 @@ function setSeason(index) {
   seasonTo.set(0, 0, 0, 0).setComponent(next, 1);
   uniforms.windTime.value = elapsed;
   audio.season = next;
+  audio.applyWeather();
   audio.pluck(next + 1, 0.051);
+  showToast(SEASON_LABELS[next]);
+}
+
+function setWeather(index) {
+  const next = (index + WEATHER_PRESETS.length) % WEATHER_PRESETS.length;
+  currentWeather = next;
+  const preset = WEATHER_PRESETS[next];
+  weatherFrom.copy(uniforms.weather.value);
+  weatherChangeTime = elapsed;
+  weatherTo.set(preset.rain, preset.wind, 0, 0);
+  uniforms.windTime.value = elapsed;
+  audio.setWeather(preset.rain, preset.wind);
+  const label = currentSeason === 3 && next > 0 ? (next === 1 ? 'Tuyết rơi dày' : 'Bão tuyết · Gió mạnh') : preset.label;
+  showToast(label);
 }
 
 function exitFocus() {
@@ -257,6 +295,7 @@ window.addEventListener('keydown', (e) => {
     2: () => setSeason(1),
     3: () => setSeason(2),
     4: () => setSeason(3),
+    w: () => setWeather(currentWeather + 1),
     r: resetCamera,
     g: triggerRegrowth,
     m: () => {
@@ -323,9 +362,11 @@ function animate(nowMs) {
 
   uniforms.bank.value = smoothstep(0.55, 1, zoom);
   uniforms.season.value.lerpVectors(seasonFrom, seasonTo, smoothstep(0, 6.7, elapsed - seasonChangeTime));
+  uniforms.weather.value.lerpVectors(weatherFrom, weatherTo, smoothstep(0, 3.6, elapsed - weatherChangeTime));
 
   updateRegrowth();
   interaction.update(dt);
+  renderer.boat.update(elapsed, dt, renderer.fish, ripple);
 
   // Periodic ambient lake ripples
   if (elapsed > nextAmbientRipple) {

@@ -12,6 +12,7 @@ uniform float growth;
 uniform float windTime;
 attribute vec2 flex;
 uniform vec4 season;
+uniform vec4 weather;
 
 uniform vec4 plant;
 attribute vec3 pigment;
@@ -32,25 +33,29 @@ void main() {
   float kind = traits.x;
 
   #ifndef SUN_PASS
-  float sway = sin(p.z * 3.7 + p.x * 2.51 + time * 1.72)
-    + .68 * sin(p.x * 1.4 - p.z * 2.7 + time * .98);
-  float wind = sin(p.z * 1.7 + p.y * .69 + p.x * 1.6 + time * 1.41)
-    + .46 * sin(p.z * 2.8 - p.x * 3.8 + time * 2.36);
+  float stormWind = weather.y;
+  float swaySpeed = 1. + stormWind * 1.15;
+  float sway = sin(p.z * 3.7 + p.x * 2.51 + time * 1.72 * swaySpeed)
+    + .68 * sin(p.x * 1.4 - p.z * 2.7 + time * .98 * swaySpeed);
+  float wind = sin(p.z * 1.7 + p.y * .69 + p.x * 1.6 + time * 1.41 * swaySpeed)
+    + .46 * sin(p.z * 2.8 - p.x * 3.8 + time * 2.36 * swaySpeed);
   float gust = time - windTime - 1.4 - p.x * .18;
-  float breeze = exp(-.65 * gust * gust);
+  float breeze = exp(-.65 * gust * gust) + stormWind * (.62 + .42 * sin(time * 2.4 - p.x * .35));
 
   if (kind == 4.) {
     // A snow-laden spray moves together, with much less tip flutter.
     float free = 1. - .82 * smoothstep(.02, .84, season.w);
-    p.x += free * (breeze * (.12 + .029 * sway) + wind * .024 + traits.y * sway * .017);
-    p.z += free * .016 * wind;
-    p.y += free * traits.y * .016 * sway;
+    float amp = 1. + stormWind * 1.45;
+    p.x += free * (breeze * (.12 + .029 * sway) + wind * .024 * amp + traits.y * sway * .017 * amp + stormWind * .085);
+    p.z += free * .016 * wind * amp;
+    p.y += free * traits.y * .016 * sway * amp;
   } else if (kind == 5. || kind == 6.) {
     float freeTip = smoothstep(.0, .182, position.y - origin.y);
-    p.x += freeTip * (breeze * .072 + sway * .033);
-    p.z += wind * freeTip * .013;
+    float amp = 1. + stormWind * 1.85;
+    p.x += freeTip * (breeze * .072 + sway * .033 * amp + stormWind * .065);
+    p.z += wind * freeTip * .013 * amp;
   }
-  if (kind == 8.) p.y += .007 * sin(time * 2. + p.x * 1.6 + p.z * 2.);
+  if (kind == 8.) p.y += (.007 + stormWind * .012) * sin(time * (2. + stormWind * 1.8) + p.x * 1.6 + p.z * 2.);
   #endif
 
   if ((kind == 8. || kind == 6. || kind == 5.) && origin.y < .034 && plant.w == 0.) {
@@ -115,7 +120,7 @@ void main() {
   vData = traits;
   #endif
 
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
 }
 `;
 
@@ -226,6 +231,10 @@ void main() {
   float ndl = dot(N, sun);
   float sunlit = shadowAt(p + N * (veg ? .002 : .006), veg ? .00046 : .00056);
   float up = clamp(N.y * .5 + .5, 0., 1.);
+  float rainWet = weather.x * (1. - snow);
+
+  // Dampen albedo slightly when surfaces are rain-soaked
+  c *= 1. - rainWet * (veg ? .1 : .2);
 
   if (snow > .0) {
     float amount = smoothstep(.31, .62, N.y + (grain - .44) * 1.88 + speckle * .28);
@@ -241,24 +250,36 @@ void main() {
 
   vec3 tint = mix(vec3(1.14, 1.022, .85), vec3(1.24, .93, .71), season.z);
   tint = mix(tint, vec3(.9, .99, 1.15), snow);
+  tint = mix(tint, vec3(.72, .81, .92), weather.x * .62);
 
   float low = smoothstep(-.03, .54, p.y);
   float air = clamp(p.y * .16, 0., 1.);
   vec3 ambient = vec3(.237, .266, .303) + vec3(.237, .246, .287) * sky;
+  ambient = mix(ambient, ambient * vec3(.84, .92, 1.05), weather.x * .5);
   ambient *= .8 + .2 * low;
   if (veg) ambient *= .74 + .37 * air;
 
   float back = pow(max(dot(-V, sun), 0.), 3.);
-  vec3 light = ambient + sunlit * direct * tint * (veg ? .995 : .835);
+  float sunDim = 1. - weather.x * .54;
+  vec3 light = ambient + sunlit * sunDim * direct * tint * (veg ? .995 : .835);
   vec3 color = c * light;
 
   vec3 H = normalize(sun + V);
-  float spec = pow(abs(dot(N, H)), veg ? 22. : 32.);
+  float spec = pow(abs(dot(N, H)), veg ? 22. : mix(32., 64., rainWet));
   if (veg) {
-    color += sunlit * (.042 + .3 * spec + .11 * back) * vec3(1., 1., .74) * (.2 + .8 * vData.y);
+    color += sunlit * sunDim * (.042 + .3 * spec + .11 * back) * vec3(1., 1., .74) * (.2 + .8 * vData.y);
+    color += rainWet * .12 * pow(max(0., dot(N, normalize(vec3(0., 1., 0.) + V))), 12.) * vec3(.75, .85, .95);
     if (k == 6.) color += c * .086;
   } else {
-    color += sunlit * spec * (k == 0. ? .31 : .12);
+    color += sunlit * sunDim * spec * (k == 0. ? .31 : .12) + rainWet * spec * .26 * vec3(.78, .88, 1.);
+  }
+
+  // Warm ambient bounce from the fishing boat bow lantern
+  if (boatPose.w > .01) {
+    vec3 lanternPos = vec3(boatPose.x + sin(boatPose.z) * .68, .58, boatPose.y + cos(boatPose.z) * .68);
+    float lDist = length(p - lanternPos);
+    float lGlow = boatPose.w / (1. + lDist * lDist * 3.4);
+    color += c * vec3(1.55, .82, .32) * lGlow;
   }
 
   if (k == 8.) color = color * .68 + vec3(.057, .084, .041);

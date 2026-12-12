@@ -1,13 +1,16 @@
 /**
  * Procedural Web Audio ambient soundscape (zero external audio files):
- * - Filtered white-noise breeze modulated by a slow LFO
+ * - Filtered white-noise breeze modulated by a slow LFO (scales with storm wind)
+ * - Procedural stereo rain patter layer (fades in smoothly during rain/storm)
  * - Synthetic stereo impulse-response convolution reverb
- * - D-major pentatonic guzheng/harp plucks with harmonic overtones
- * - Occasional synthesized birdsong chirps (silent during Winter)
+ * - D-major pentatonic plucked-string notes with harmonic overtones
+ * - Occasional synthesized birdsong chirps (silent during Winter or Rain)
  */
 export class AmbientAudio {
   enabled = false;
   season = 0;
+  rainLevel = 0;
+  windLevel = 0;
 
   init() {
     const ctx = (this.ctx = new AudioContext());
@@ -27,31 +30,52 @@ export class AmbientAudio {
     reverb.buffer = irBuffer;
     reverb.connect(out);
 
-    // Looping wind noise through a slowly modulated low-pass filter
-    const noiseSource = ctx.createBufferSource();
-    noiseSource.buffer = ctx.createBuffer(1, ctx.sampleRate * 7, ctx.sampleRate);
-    const noiseData = noiseSource.buffer.getChannelData(0);
+    // Shared 7-second looping white noise buffer
+    const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 7, ctx.sampleRate);
+    const noiseData = noiseBuffer.getChannelData(0);
     for (let i = 0; i < noiseData.length; i++) {
       noiseData[i] = Math.random() * 2 - 1;
     }
-    noiseSource.loop = true;
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 590;
-    filter.Q.value = 0.52;
+    // Wind layer: looping noise -> LFO-modulated low-pass filter
+    const windSource = ctx.createBufferSource();
+    windSource.buffer = noiseBuffer;
+    windSource.loop = true;
 
-    const windGain = ctx.createGain();
+    const windFilter = (this.windFilter = ctx.createBiquadFilter());
+    windFilter.type = 'lowpass';
+    windFilter.frequency.value = 590;
+    windFilter.Q.value = 0.52;
+
+    const windGain = (this.windGain = ctx.createGain());
     windGain.gain.value = 0.098;
-    noiseSource.connect(filter).connect(windGain).connect(out);
-    noiseSource.start();
+    windSource.connect(windFilter).connect(windGain).connect(out);
+    windSource.start();
 
     const lfo = ctx.createOscillator();
     const lfoDepth = ctx.createGain();
     lfo.frequency.value = 0.093;
     lfoDepth.gain.value = 225;
-    lfo.connect(lfoDepth).connect(filter.frequency);
+    lfo.connect(lfoDepth).connect(windFilter.frequency);
     lfo.start();
+
+    // Rain layer: filtered crisp noise + gentle hiss (zero audio assets)
+    const rainSource = ctx.createBufferSource();
+    rainSource.buffer = noiseBuffer;
+    rainSource.loop = true;
+
+    const rainBand = ctx.createBiquadFilter();
+    rainBand.type = 'bandpass';
+    rainBand.frequency.value = 2600;
+    rainBand.Q.value = 0.48;
+
+    const rainGain = (this.rainGain = ctx.createGain());
+    rainGain.gain.value = 0;
+    rainSource.connect(rainBand).connect(rainGain).connect(out);
+    rainGain.connect(reverb);
+    rainSource.start(0, 1.3);
+
+    this.applyWeather();
 
     // Gentle periodic ambient notes & birdsong
     this.timer = setInterval(() => {
@@ -61,10 +85,25 @@ export class AmbientAudio {
         if (Math.random() < 0.67) {
           this.pluck(3 + Math.floor(Math.random() * 5), 0.043, 0.86);
         }
-      } else if (this.season !== 3) {
+      } else if (this.season !== 3 && this.rainLevel < 0.25) {
         this.chirp();
       }
     }, 10800);
+  }
+
+  setWeather(rain, wind) {
+    this.rainLevel = rain;
+    this.windLevel = wind;
+    this.applyWeather();
+  }
+
+  applyWeather() {
+    if (!this.ctx || !this.windGain || !this.rainGain) return;
+    const now = this.ctx.currentTime;
+    const liquidRain = this.season === 3 ? 0 : this.rainLevel;
+    this.windGain.gain.setTargetAtTime(0.098 + this.windLevel * 0.21, now, 0.4);
+    this.windFilter.frequency.setTargetAtTime(590 + this.windLevel * 520, now, 0.4);
+    this.rainGain.gain.setTargetAtTime(liquidRain * 0.145, now, 0.45);
   }
 
   tone(freqStart, peakGain, duration, delay = 0, freqEnd = freqStart) {

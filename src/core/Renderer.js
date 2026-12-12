@@ -8,6 +8,8 @@ import { createKoiSchool } from '../fauna/koi.js';
 import { createCranes } from '../fauna/cranes.js';
 import { createForegroundFoliage } from '../environment/foregroundFoliage.js';
 import { createAmbientParticles } from '../environment/particles.js';
+import { createRainSystem } from '../environment/rain.js';
+import { createFishingBoat } from '../fauna/fishingBoat.js';
 
 function createRenderTarget(samples = 0) {
   return new THREE.WebGLRenderTarget(4, 4, {
@@ -81,6 +83,8 @@ export function createGardenRenderer(canvas) {
     time: { value: 0 },
     resolution: { value: new THREE.Vector2() },
     season: { value: new THREE.Vector4(1, 0, 0, 0) },
+    weather: { value: new THREE.Vector4(0, 0, 0, 0) },
+    boatPose: { value: new THREE.Vector4(-6.25, 3.55, 0.76, 0.08) },
     growth: { value: 1 },
     reflection: { value: reflectionTarget.texture },
     plant: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -102,14 +106,16 @@ export function createGardenRenderer(canvas) {
   const foreground = createForegroundFoliage();
   const cranes = createCranes();
   const particles = createAmbientParticles(uniforms);
+  const rain = createRainSystem(uniforms);
+  const boat = createFishingBoat(uniforms);
 
-  // Layer 0: main island & water, Layer 1: particles (main camera only), Layer 2: cranes & planted flora (main + reflection)
+  // Layer 0: main island & water, Layer 1: particles & rain (main camera only), Layer 2: cranes, boat & planted flora (main + reflection)
   cam.layers.enable(1);
   cam.layers.enable(2);
   mirrorCam.layers.enable(2);
   cranes.group.traverse((obj) => obj.layers.set(2));
   particles.layers.set(1);
-  scene.add(particles, cranes.group);
+  scene.add(particles, rain, cranes.group, boat.group);
 
   const waterPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2),
@@ -193,11 +199,15 @@ export function createGardenRenderer(canvas) {
     gl.setRenderTarget(foregroundTarget);
     gl.render(foreground.scene, foreground.camera);
 
-    // Pass 3: Directional sun shadow map (updated when growth or summer/winter changes)
+    // Pass 3: Directional sun shadow map (updated on growth/season change & softly synced for drifting boat)
     const { y: summer, w: winter } = uniforms.season.value;
     const growth = uniforms.growth.value;
     const shadowDirty = prevGrowth !== growth || prevWinter !== winter || prevSummer !== summer;
-    if (lastShadowTime < 0 || (shadowDirty && uniforms.time.value - lastShadowTime > 0.084)) {
+    if (
+      lastShadowTime < 0 ||
+      (shadowDirty && uniforms.time.value - lastShadowTime > 0.084) ||
+      uniforms.time.value - lastShadowTime > 0.35
+    ) {
       prevGrowth = growth;
       prevWinter = winter;
       prevSummer = summer;
@@ -236,6 +246,7 @@ export function createGardenRenderer(canvas) {
     cam,
     u: uniforms,
     fish,
+    boat,
     material,
     makeMaterial,
     resize,

@@ -45,10 +45,12 @@ npm run preview  # Xem trước bản build production
     ├── fauna/
     │   ├── cranes.js                    # 3 chim hạc bay lượn theo quỹ đạo
     │   ├── koi.js                       # 6 cá koi bơi tránh nhau, tránh bờ & phản ứng khi click/di chuột
-    │   └── butterflies.js               # 4 con bướm đậu trên hoa & cánh hoa/lá rơi theo gió
+    │   ├── butterflies.js               # 4 con bướm đậu trên hoa & cánh hoa/lá rơi theo gió
+    │   └── fishingBoat.js               # Thuyền gỗ, ông lão câu cá, đèn lồng mũi thuyền, cần/dây/phao tương tác cá koi & 4 mùa
     ├── environment/
     │   ├── foregroundFoliage.js         # Tán lá tiền cảnh làm mờ bokeh ở hai góc dưới
-    │   └── particles.js                 # 1.070 hạt không khí (đom đóm mùa hạ, lá rơi mùa thu, tuyết mùa đông)
+    │   ├── particles.js                 # 1.070 hạt không khí (đom đóm mùa hạ, lá rơi mùa thu, tuyết mùa đông)
+    │   └── rain.js                      # 2.400 vệt mưa 100% GPU (1 draw call, tự nghiêng theo gió & chuyển bão tuyết mùa đông)
     ├── interaction/
     │   ├── brushPhysics.js              # Voxel spatial hash grid, raycast DDA & mô phỏng lò xo uốn cong cây cỏ
     │   └── gardenInteraction.js         # Click trồng sen trên nước, mọc rêu/dương xỉ trên đá, trồng hoa trên cỏ
@@ -86,6 +88,7 @@ Toàn bộ kỹ thuật đồ họa, shader, chuyển động, tương tác và 
 
 ### Bàn phím
 * `1` `2` `3` `4`: Chọn nhanh mùa Xuân / Hạ / Thu / Đông
+* `w`: Chuyển thời tiết (**Quang đãng** → **Mưa rào** → **Mưa bão · Gió mạnh**; mùa Đông tự chuyển sang tuyết dày / bão tuyết)
 * `r`: Đặt lại góc nhìn camera mặc định
 * `g`: Chạy hiệu ứng vườn mọc lại (regrowth)
 * `m`: Bật / tắt âm thanh nền Web Audio

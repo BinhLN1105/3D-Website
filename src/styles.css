@@ -55,3 +55,26 @@ canvas.rest {
   font: 15px/1.6 system-ui, sans-serif;
   text-align: center;
 }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(env(safe-area-inset-bottom), clamp(18px, 3.6vh, 36px));
+  transform: translateX(-50%) translateY(6px);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(12, 32, 48, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 254, 244, 0.92);
+  font: 500 13px/1.4 'Segoe UI', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+#toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

@@ -31,6 +31,7 @@ export function createAmbientParticles(sharedUniforms) {
       uniform float windTime;
       uniform vec2 resolution;
       uniform vec4 season;
+      uniform vec4 weather;
       attribute vec3 seed;
       varying vec4 vC;
       varying float sparkle;
@@ -48,7 +49,7 @@ export function createAmbientParticles(sharedUniforms) {
 
         if (seed.x < .15 && age < 7.1) {
           p = vec3(-2.56 + seed.y * 2.03, 4. + seed.z * 1.71, -1.14 + 2.74 * seed.x);
-          p.x += age * (.37 + seed.y * 1.2) + .31 * sin(t * 3.);
+          p.x += age * (.37 + seed.y * 1.2 + weather.y * 1.6) + .31 * sin(t * 3.);
           p.y -= age * (.241 + seed.z * .54);
           p.z += .7 * sin(t * 1.75) + age * .27;
           leaf = true;
@@ -57,8 +58,10 @@ export function createAmbientParticles(sharedUniforms) {
         p.y += .23 * sin(1.21 * t) + .2 * cos(t * .54);
         if (seed.x >= .15) {
           float fall = leaf ? 1. : smoothstep(.08 + seed.z * .47, .45 + seed.z * .47, season.w);
-          p.y = mix(p.y, 6.5 - mod(time * (.24 + .45 * seed.y) + position.y, 6.5), fall);
+          float fallSpeed = (.24 + .45 * seed.y) * (1. + weather.y * 1.35 * season.w);
+          p.y = mix(p.y, 6.5 - mod(time * fallSpeed + position.y, 6.5), fall);
           p.x += fall * 1.09 * sin(t * .9);
+          p.x = mod(p.x + 10.1 + time * weather.y * 2.6 * fall, 20.2) - 10.1;
         }
 
         float a = smoothstep(.05, .71, p.y) * (1. - smoothstep(4.3, 6.4, p.y));
