@@ -7,8 +7,7 @@ import { rand } from '../core/math.js';
  * tilts automatically with wind strength (`weather.y`), and fades out in Winter (`season.w`)
  * so winter storms seamlessly transition into wind-blown snow.
  */
-export function createRainSystem(sharedUniforms) {
-  const dropCount = 2400;
+export function createRainSystem(sharedUniforms, dropCount = 2400) {
   const positions = new Float32Array(dropCount * 2 * 3);
   const seeds = new Float32Array(dropCount * 2 * 4); // (speedScale, phase, lengthScale, endFlag 0|1)
 

@@ -9,6 +9,7 @@ uniform vec4 season;
 uniform vec4 weather;
 uniform float rodBend;
 uniform float rodSway;
+uniform float sailGust;
 attribute vec3 pigment;
 attribute vec3 traits;
 varying vec3 vWorld;
@@ -27,6 +28,15 @@ void main() {
     p.y -= rodBend * curve * .58;
     p.x += rodSway * curve * .16;
     p.z += rodBend * curve * .08;
+  }
+
+  // traits.x == 10. tags the slatted Ha Long bat-wing junk sail billowing gently with wind + interactive gust
+  if (traits.x > 9.5) {
+    float sailT = traits.y;
+    float gust = weather.y + sailGust;
+    float billow = (.055 + gust * .15) * sin(sailT * 3.14159);
+    float flutter = sin(time * (2.6 + gust * 3.1) + p.y * 5.2 + p.z * 4.1) * (.012 + gust * .032) * sailT;
+    p.x += billow + flutter;
   }
 
   vec4 worldPos = modelMatrix * vec4(p, 1.);
@@ -225,6 +235,63 @@ function buildHullGeometry() {
   b.kind = 9;
   b.ball(lanternCenter, vec3(0.058, 0.082, 0.058), hexToRgb(0xffd27a), 12, 8);
 
+  // Iconic Ha Long Bay reddish-brown slatted bat-wing junk sail (buồm cánh dơi nâu đỏ)
+  // Stepped slightly aft-port so it frames the seated fisherman without blocking his hat or fishing rod
+  b.kind = SurfaceKind.WOOD;
+  const mastBase = vec3(-0.07, 0.04, -0.36);
+  const mastTop = vec3(-0.1, 1.56, -0.44);
+  b.line(mastBase, mastTop, 0.022, gunwaleDark, 8, 0.011);
+
+  const sailRedA = hexToRgb(0x983c21); // iconic Ha Long dyed reddish-brown sail canvas
+  const sailRedB = hexToRgb(0x7d2e18);
+  const battenDark = hexToRgb(0x3b2214);
+  const sailCols = 8;
+  const sailRows = 12;
+  const sailGrid = [];
+
+  // Fan-shaped bat-wing sail lofted with bamboo battens (traits.x = 10 for GPU wind billow)
+  b.kind = 10;
+  for (let r = 0; r <= sailRows; r++) {
+    const v = r / sailRows; // 0 = bottom boom, 1 = curved upper peak
+    const y = 0.44 + v * 1.12;
+    const zLead = lerp(-0.18, -0.34, v) - Math.sin(v * Math.PI) * 0.06;
+    const zTrail = lerp(-0.76, -1.04, Math.pow(v, 0.72)) + Math.pow(v, 2.2) * 0.28;
+    const row = [];
+
+    for (let c = 0; c <= sailCols; c++) {
+      const u = c / sailCols; // 0 = mast luff, 1 = trailing bat-wing leech
+      const z = lerp(zLead, zTrail, u);
+      const camberedX = -0.08 + Math.sin(u * Math.PI) * (0.095 + 0.04 * Math.sin(v * Math.PI)) + u * 0.04;
+      // Scalloped bat-wing leech edge between bamboo battens
+      const scallop = u > 0.85 ? -Math.abs(Math.sin(v * Math.PI * 5)) * 0.028 * ((u - 0.85) / 0.15) : 0;
+      const py = y + Math.sin(u * Math.PI) * 0.055 * v + u * 0.14 * Math.pow(v, 1.4);
+      const norm = vec3(0.95, 0.18, 0.24).normalize();
+      const panelShade = (r % 2 === 0 ? 1.0 : 0.91) * (0.94 + 0.12 * u);
+      const rgb = scaleRgb(r % 3 === 0 ? sailRedB : sailRedA, panelShade);
+      row.push(b.vert(vec3(camberedX, py, z + scallop), norm, rgb, u));
+    }
+    if (r > 0) {
+      const prev = sailGrid[r - 1];
+      for (let c = 0; c < sailCols; c++) {
+        b.quad(prev[c], prev[c + 1], row[c + 1], row[c]);
+      }
+    }
+    sailGrid.push(row);
+
+    // Horizontal bamboo battens (nan tre) every 2 rows
+    if (r % 2 === 0) {
+      const battenPts = [];
+      for (let c = 0; c <= sailCols; c++) {
+        const u = c / sailCols;
+        const z = lerp(zLead, zTrail, u);
+        const camberedX = -0.075 + Math.sin(u * Math.PI) * (0.095 + 0.04 * Math.sin(v * Math.PI)) + u * 0.04;
+        const py = y + Math.sin(u * Math.PI) * 0.055 * v + u * 0.14 * Math.pow(v, 1.4);
+        battenPts.push(vec3(camberedX, py, z));
+      }
+      b.tube(battenPts, 0.0085, battenDark, 5);
+    }
+  }
+
   return b.mesh(null).geometry;
 }
 
@@ -342,6 +409,7 @@ export function createFishingBoat(sharedUniforms) {
     ...sharedUniforms,
     rodBend: { value: 0.12 },
     rodSway: { value: 0 },
+    sailGust: { value: 0 },
     lanternGlow: { value: 0.1 },
   };
 
@@ -382,6 +450,24 @@ export function createFishingBoat(sharedUniforms) {
     obj.frustumCulled = false;
   });
 
+  // Invisible interactive hitboxes around hull/sail and bobber for crisp pointer hover & click
+  const boatHitMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 1.85, 2.2),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  boatHitMesh.position.set(0, 0.72, -0.05);
+  boatPivot.add(boatHitMesh);
+
+  const bobberHitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 8, 6),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  bobberMesh.add(bobberHitMesh);
+
+  const hitTargets = [boatHitMesh, bobberHitMesh];
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+
   // Base anchorage on the serene open water to the front-left of the island
   const baseX = -6.25;
   const baseZ = 3.55;
@@ -391,8 +477,40 @@ export function createFishingBoat(sharedUniforms) {
   let biteStrength = 0;
   let nextAutoBite = 5.5;
   let lastBiteRipple = -10;
+  let rockEnergy = 0;
+  let rockPhase = 0;
+  let pullImpulse = 0;
+  let lanternPulse = 0;
+  let sailGustEnergy = 0;
   const tipWorld = vec3();
   const bobberWorld = vec3();
+
+  function raycastBoat(clientX, clientY, camera) {
+    ndc.set((clientX / innerWidth) * 2 - 1, 1 - (clientY / innerHeight) * 2);
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(hitTargets, false);
+    if (!hits.length) return null;
+    return hits[0].object === bobberHitMesh ? 'bobber' : 'boat';
+  }
+
+  /** Trigger a lively fish strike, rod yank, boat rock, sail gust & splash ripples when clicked! */
+  function triggerInteract(kind, fishSchool, spawnRipple) {
+    rockEnergy = Math.min(1.4, rockEnergy + (kind === 'boat' ? 1.05 : 0.6));
+    rockPhase = 0;
+    pullImpulse = 1.25;
+    biteTimer = Math.max(biteTimer, 2.6);
+    lanternPulse = 1.0;
+    sailGustEnergy = Math.min(1.1, sailGustEnergy + 0.85);
+
+    if (fishSchool) {
+      fishSchool.attract(bobberWorld);
+    }
+    if (spawnRipple) {
+      spawnRipple(bobberWorld.x, bobberWorld.z, 0.82);
+      spawnRipple(bobberWorld.x, bobberWorld.z, 0.48, 0.28);
+      spawnRipple(boatPivot.position.x, boatPivot.position.z, 0.56, 0.14);
+    }
+  }
 
   function update(time, dt, fishSchool, spawnRipple) {
     const season = sharedUniforms.season.value;
@@ -400,26 +518,37 @@ export function createFishingBoat(sharedUniforms) {
     const rain = weather.x;
     const wind = weather.y;
 
-    // Gentle drift & wave bobbing (calmer in icy Winter, rockier in Storm)
+    // Decay interactive impulses smoothly
+    rockPhase += dt * 5.2;
+    rockEnergy *= Math.exp(-dt * 1.45);
+    pullImpulse *= Math.exp(-dt * 2.1);
+    lanternPulse *= Math.exp(-dt * 1.9);
+    sailGustEnergy *= Math.exp(-dt * 1.6);
+    localUniforms.sailGust.value = sailGustEnergy;
+
+    // Gentle drift & wave bobbing + lively rocking when clicked
     const calmFactor = 1 - season.w * 0.42;
     const driftX = Math.sin(time * 0.24) * 0.16 * calmFactor + wind * 0.12 * Math.sin(time * 0.7);
     const driftZ = Math.cos(time * 0.19) * 0.11 * calmFactor;
-    const yaw = baseYaw + Math.sin(time * 0.27 + 0.6) * (0.065 + wind * 0.055);
+    const yaw = baseYaw + Math.sin(time * 0.27 + 0.6) * (0.065 + wind * 0.055) + rockEnergy * 0.05 * Math.sin(rockPhase * 0.7);
 
+    const rockRoll = rockEnergy * 0.13 * Math.sin(rockPhase);
+    const rockPitch = rockEnergy * 0.075 * Math.cos(rockPhase * 0.85);
     const bobY =
       (0.018 + wind * 0.026) * Math.sin(time * (1.75 + wind * 0.9)) +
       0.01 * Math.cos(time * 2.9 + 1.1) -
-      0.012;
-    const pitch = (0.024 + wind * 0.048) * Math.sin(time * (1.55 + wind * 0.85) + 0.5);
-    const roll = (0.036 + wind * 0.065) * Math.cos(time * (1.92 + wind * 1.1) - 0.3);
+      0.012 -
+      rockEnergy * 0.028 * Math.abs(Math.sin(rockPhase * 0.6));
+    const pitch = (0.024 + wind * 0.048) * Math.sin(time * (1.55 + wind * 0.85) + 0.5) + rockPitch;
+    const roll = (0.036 + wind * 0.065) * Math.cos(time * (1.92 + wind * 1.1) - 0.3) + rockRoll;
 
     boatPivot.position.set(baseX + driftX, bobY, baseZ + driftZ);
     boatPivot.rotation.set(pitch, yaw, roll);
 
-    // Bow lantern glows warm in Autumn, Winter, and Rain/Storm with gentle candle flicker
+    // Bow lantern glows warm in Autumn, Winter, Rain/Storm + flares brightly on click
     const flicker = 0.92 + 0.08 * Math.sin(time * 9.5) * Math.cos(time * 6.1);
     const targetLantern =
-      (0.08 + season.z * 0.62 + season.w * 1.08 + rain * 0.85) * flicker;
+      (0.08 + season.z * 0.62 + season.w * 1.08 + rain * 0.85 + lanternPulse * 0.9) * flicker;
     localUniforms.lanternGlow.value = targetLantern;
 
     // Publish live boat pose for water shader hull wake & lantern reflection
@@ -455,18 +584,19 @@ export function createFishingBoat(sharedUniforms) {
       tug = Math.max(0, Math.sin(time * 13.5)) * Math.min(1, biteTimer * 1.2);
       if (spawnRipple && time - lastBiteRipple > 0.32 && tug > 0.45) {
         lastBiteRipple = time;
-        spawnRipple(bobberWorld.x, bobberWorld.z, 0.34);
+        spawnRipple(bobberWorld.x, bobberWorld.z, 0.36);
       }
     }
-    biteStrength = lerp(biteStrength, tug, 1 - Math.exp(-dt * 12));
+    const combinedTug = Math.min(1.45, tug + pullImpulse * (0.65 + 0.35 * Math.sin(time * 16)));
+    biteStrength = lerp(biteStrength, combinedTug, 1 - Math.exp(-dt * 12));
 
-    // Gentle breathing + slight lean back when a fish tugs the rod
-    anglerPivot.rotation.x = -0.025 * Math.sin(time * 1.1) - biteStrength * 0.085;
-    anglerPivot.rotation.z = 0.015 * Math.sin(time * 0.72);
+    // Angler breathing + pronounced lean-back when pulling the hooked rod!
+    anglerPivot.rotation.x = -0.025 * Math.sin(time * 1.1) - biteStrength * 0.14;
+    anglerPivot.rotation.z = 0.015 * Math.sin(time * 0.72) + rockRoll * 0.25;
 
     // Flexible bamboo rod bend & sway
-    const rodBend = 0.14 + wind * 0.22 + biteStrength * 0.56 + 0.03 * Math.sin(time * 2.1);
-    const rodSway = Math.sin(time * (2.2 + wind * 2.4)) * (0.12 + wind * 0.55);
+    const rodBend = 0.14 + wind * 0.22 + biteStrength * 0.66 + 0.03 * Math.sin(time * 2.1);
+    const rodSway = Math.sin(time * (2.2 + wind * 2.4)) * (0.12 + wind * 0.55) + pullImpulse * 0.38 * Math.sin(time * 11);
     localUniforms.rodBend.value = rodBend;
     localUniforms.rodSway.value = rodSway;
 
@@ -478,18 +608,18 @@ export function createFishingBoat(sharedUniforms) {
       .applyMatrix4(anglerPivot.matrixWorld);
 
     // Bobber floats directly beneath the rod tip with slight wind/wave drift and bite plunge
-    const bobberDip = -biteStrength * 0.055 + (0.008 + wind * 0.012) * Math.sin(time * 3.4);
+    const bobberDip = -biteStrength * 0.068 + (0.008 + wind * 0.012) * Math.sin(time * 3.4);
     bobberWorld.set(
       tipWorld.x + 0.18 + Math.sin(time * 1.2) * 0.035 + wind * 0.08,
       0.015 + bobberDip,
       tipWorld.z + 0.14 + Math.cos(time * 1.05) * 0.035
     );
     bobberMesh.position.copy(bobberWorld);
-    bobberMesh.rotation.z = Math.sin(time * 2.8) * (0.14 + wind * 0.25) + biteStrength * 0.3;
+    bobberMesh.rotation.z = Math.sin(time * 2.8) * (0.14 + wind * 0.25) + biteStrength * 0.36;
 
     // Update sagging catenary fishing line between rod tip and bobber
     const posArr = lineGeo.attributes.position.array;
-    const slack = Math.max(0.01, 0.085 * (1 - biteStrength * 0.9));
+    const slack = Math.max(0.008, 0.085 * (1 - Math.min(1, biteStrength) * 0.92));
     for (let i = 0; i <= lineSegments; i++) {
       const f = i / lineSegments;
       const sag = Math.sin(Math.PI * f) * slack;
@@ -500,5 +630,5 @@ export function createFishingBoat(sharedUniforms) {
     lineGeo.attributes.position.needsUpdate = true;
   }
 
-  return { group, update };
+  return { group, update, raycastBoat, triggerInteract };
 }

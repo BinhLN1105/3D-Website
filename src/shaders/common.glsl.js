@@ -8,8 +8,10 @@ uniform float time;
 uniform vec4 season;
 uniform vec4 weather;
 uniform vec4 boatPose;
+uniform vec4 pavilionLight;
 uniform mat4 shadowVP;
 uniform sampler2D sunDepth;
+uniform float shadowTexel;
 uniform sampler2D detail;
 uniform vec3 sun;
 
@@ -31,7 +33,7 @@ float shadowAt(vec3 pos, float bias) {
   float a = 0.;
   for (int i = -1; i <= 1; i++) {
     for (int j = -1; j <= 1; j++) {
-      float d = texture2D(sunDepth, coord.xy + vec2(float(i), float(j)) * (1. / 2048.)).r;
+      float d = texture2D(sunDepth, coord.xy + vec2(float(i), float(j)) * shadowTexel).r;
       a += smoothstep(-.00034, .00012, d - coord.z + bias);
     }
   }

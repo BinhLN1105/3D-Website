@@ -3,15 +3,16 @@ import { TAU, vec3, smoothstep, hexToRgb, scaleRgb } from '../core/math.js';
 import { MeshBuilder } from '../core/MeshBuilder.js';
 import { craneVertexShader, craneFragmentShader } from '../shaders/crane.glsl.js';
 
-const CRANE_WHITE = hexToRgb(15723748);
-const CRANE_BLACK = hexToRgb(2369328);
-const CRANE_SLATE = hexToRgb(4277066);
+// Coastal Ha Long sea gull / sea bird palette (pure white body, coastal slate-grey wingtips)
+const CRANE_WHITE = hexToRgb(0xf4f6f4);
+const CRANE_BLACK = hexToRgb(0x4b5863);
+const CRANE_SLATE = hexToRgb(0x7e8d98);
 
-// [phaseOffset, altitudeOffset, scale] for each of the 3 circling red-crowned cranes
+// [phaseOffset, altitudeOffset, scale] for 3 coastal seabirds soaring around the limestone peaks
 const CRANE_FORMATION = [
-  [0, 0, 0.59],
-  [1.43, 0.42, 0.51],
-  [2.84, 0.05, 0.482],
+  [0, 0.4, 0.44],
+  [1.43, 0.95, 0.39],
+  [2.84, 0.25, 0.37],
 ];
 
 /** Build procedural crane body geometry (torso, curved neck, red crown, beak, trailing legs & tail). */

@@ -23,14 +23,15 @@ export const rockEllipsoids = [];
 /** Recorded stone step positions so grass and flowers stay clear of the walkway. */
 export const stepPoints = [];
 
+// Ha Long Bay weathered silver-grey & warm cream limestone palette
 const ROCK_PALETTE = [
-  0xa0a293, // 10527379
-  0x9e9484, // 10392708
-  0xb1ab90, // 11643552
-  0x8d9272, // 9278098
-  0x888678, // 8947064
-  0xbab5a7, // 12235943
-  0xa19983, // 10590867
+  0x949a96,
+  0x848c8a,
+  0xa7a99f,
+  0x77807e,
+  0x7e8482,
+  0xb4b3a8,
+  0x90948d,
 ];
 
 const ROCK_BASE_GEOMETRIES = [0, 1, 2, 4, 8, 12].map((detail) =>

@@ -187,10 +187,12 @@ void main() {
     float seams = (1. - smoothstep(.0, .04, ridge)) * smoothstep(.36, .65, strata);
     float layer = abs(sin(bedding * 16.34 + grain * 2.4));
     float crack = (1. - smoothstep(.02, .19, layer)) * smoothstep(.34, .56, h);
-    float wet = 1. - smoothstep(.009, .163, p.y + .075 * (grain - .58));
+    float wet = 1. - smoothstep(.009, .24, p.y + .085 * (grain - .58));
+    // Vertical limestone mineral rain-streaks characteristic of Ha Long Bay karst
+    float karstStreak = multi(vec2(p.x * 3.8 + p.z * 2.9, p.y * .55));
 
-    c = mix(c, c * vec3(1.103, .933, .807), smoothstep(.52, .68, h + .27 * (strata - .41)));
-    c *= .56 + .596 * strata + .154 * grain + .27 * speckle + .22 * mineral - .26 * crack - .31 * seams;
+    c = mix(c, c * vec3(1.04, .99, .92), smoothstep(.52, .68, h + .27 * (strata - .41)));
+    c *= .56 + .52 * strata + .16 * karstStreak + .154 * grain + .27 * speckle + .22 * mineral - .26 * crack - .31 * seams;
     c = mix(c, vec3(.84, .827, .774), smoothstep(.72, .797, .52 * grain + .48 * strata) * .58);
 
     float mossField = .39 * shape + .29 * grain + .16 * detailRock + .14 * strata + .17 * N.y + .06 * seams;
@@ -274,12 +276,19 @@ void main() {
     color += sunlit * sunDim * spec * (k == 0. ? .31 : .12) + rainWet * spec * .26 * vec3(.78, .88, 1.);
   }
 
-  // Warm ambient bounce from the fishing boat bow lantern
+  // Warm ambient bounce from the fishing boat bow lantern & the hanging pavilion lantern
   if (boatPose.w > .01) {
     vec3 lanternPos = vec3(boatPose.x + sin(boatPose.z) * .68, .58, boatPose.y + cos(boatPose.z) * .68);
     float lDist = length(p - lanternPos);
     float lGlow = boatPose.w / (1. + lDist * lDist * 3.4);
     color += c * vec3(1.55, .82, .32) * lGlow;
+  }
+  if (pavilionLight.w > .01) {
+    vec3 toLantern = pavilionLight.xyz - p;
+    float pDist = length(toLantern);
+    float pNdl = max(.22, dot(N, toLantern / max(.01, pDist)));
+    float pGlow = pavilionLight.w / (1. + pDist * pDist * 2.1);
+    color += c * vec3(1.52, .94, .44) * pNdl * pGlow;
   }
 
   if (k == 8.) color = color * .68 + vec3(.057, .084, .041);

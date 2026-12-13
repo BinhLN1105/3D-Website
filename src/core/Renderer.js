@@ -10,6 +10,8 @@ import { createForegroundFoliage } from '../environment/foregroundFoliage.js';
 import { createAmbientParticles } from '../environment/particles.js';
 import { createRainSystem } from '../environment/rain.js';
 import { createFishingBoat } from '../fauna/fishingBoat.js';
+import { createTableArtifacts } from '../fauna/tableArtifacts.js';
+import { createHaLongIslets } from '../geometry/halongIslets.js';
 
 function createRenderTarget(samples = 0) {
   return new THREE.WebGLRenderTarget(4, 4, {
@@ -33,18 +35,18 @@ function createDetailNoiseTexture() {
 }
 
 /**
- * Multi-pass WebGL2 rendering pipeline:
+ * Multi-pass WebGL2 rendering pipeline with Adaptive Quality & smart pavilion pass skipping:
  *  1. Underwater koi pool render target (`poolTarget`)
- *  2. Foreground bokeh foliage target (`foregroundTarget`)
- *  3. 2048×2048 orthographic directional sun shadow depth map (`shadowTarget`)
+ *  2. Foreground bokeh foliage target (`foregroundTarget`, skipped when inside pavilion)
+ *  3. Orthographic directional sun shadow depth map (`shadowTarget`, 1024/2048px)
  *  4. Planar mirrored reflection target (`reflectionTarget`)
- *  5. 4× MSAA main scene + depth target (`mainTarget`)
- *  6. Full-screen post-processing composite (`postScene`)
+ *  5. MSAA main scene + depth target (`mainTarget`, 0/2/4x MSAA)
+ *  6. Full-screen post-processing composite (`postScene`, 8/12/16 taps)
  */
-export function createGardenRenderer(canvas) {
+export function createGardenRenderer(canvas, glContext, quality) {
   const gl = new THREE.WebGLRenderer({
     canvas,
-    context: canvas.getContext('webgl2'),
+    context: glContext,
     alpha: false,
   });
   gl.setClearColor(0, 0);
@@ -54,9 +56,10 @@ export function createGardenRenderer(canvas) {
   const mirrorCam = cam.clone();
 
   // Sun shadow map & orthographic sun camera
+  const shadowSize = quality.shadowSize;
   const shadowTarget = createRenderTarget();
-  shadowTarget.setSize(2048, 2048);
-  shadowTarget.depthTexture = new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType);
+  shadowTarget.setSize(shadowSize, shadowSize);
+  shadowTarget.depthTexture = new THREE.DepthTexture(shadowSize, shadowSize, THREE.UnsignedIntType);
 
   const sunDir = vec3(0.71, 0.85, -0.47).normalize();
   const sunCam = new THREE.OrthographicCamera(-9.2, 9.2, 9.2, -9.2, 0.1, 43);
@@ -65,7 +68,7 @@ export function createGardenRenderer(canvas) {
   sunCam.updateMatrixWorld();
 
   const reflectionTarget = createRenderTarget();
-  const mainTarget = createRenderTarget(4);
+  const mainTarget = createRenderTarget(quality.msaaSamples);
   mainTarget.depthTexture = new THREE.DepthTexture(4, 4);
   const foregroundTarget = createRenderTarget();
   const poolTarget = createRenderTarget();
@@ -74,8 +77,10 @@ export function createGardenRenderer(canvas) {
     pool: { value: poolTarget.texture },
     bank: { value: 1 },
     focus: { value: 39 },
+    camPlanes: { value: new THREE.Vector2(cam.near, cam.far) },
     sun: { value: sunDir },
     sunDepth: { value: shadowTarget.depthTexture },
+    shadowTexel: { value: 1 / shadowSize },
     detail: { value: createDetailNoiseTexture() },
     shadowVP: { value: new THREE.Matrix4().multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse) },
     moss: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, -100)) },
@@ -85,6 +90,7 @@ export function createGardenRenderer(canvas) {
     season: { value: new THREE.Vector4(1, 0, 0, 0) },
     weather: { value: new THREE.Vector4(0, 0, 0, 0) },
     boatPose: { value: new THREE.Vector4(-6.25, 3.55, 0.76, 0.08) },
+    pavilionLight: { value: new THREE.Vector4(0.28, 3.48, -1.22, 0.55) },
     growth: { value: 1 },
     reflection: { value: reflectionTarget.texture },
     plant: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -106,16 +112,18 @@ export function createGardenRenderer(canvas) {
   const foreground = createForegroundFoliage();
   const cranes = createCranes();
   const particles = createAmbientParticles(uniforms);
-  const rain = createRainSystem(uniforms);
+  const rain = createRainSystem(uniforms, quality.rainCount);
   const boat = createFishingBoat(uniforms);
+  const artifacts = createTableArtifacts(uniforms);
+  const halongIslets = createHaLongIslets(uniforms);
 
-  // Layer 0: main island & water, Layer 1: particles & rain (main camera only), Layer 2: cranes, boat & planted flora (main + reflection)
+  // Layer 0: main island & water, Layer 1: particles & rain (main only), Layer 2: seabirds, junk boat, distant karst islets, table artifacts & planted flora
   cam.layers.enable(1);
   cam.layers.enable(2);
   mirrorCam.layers.enable(2);
   cranes.group.traverse((obj) => obj.layers.set(2));
   particles.layers.set(1);
-  scene.add(particles, rain, cranes.group, boat.group);
+  scene.add(particles, rain, cranes.group, boat.group, artifacts.group, halongIslets.mesh);
 
   const waterPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2),
@@ -142,30 +150,38 @@ export function createGardenRenderer(canvas) {
   let prevGrowth = -1;
   let prevWinter = -1;
   let prevSummer = -1;
+  let dynamicScale = 1;
 
   function resize() {
     const w = innerWidth;
     const h = innerHeight;
-    const dpr = Math.min(devicePixelRatio, 2, Math.sqrt(32e5 / (w * h)));
-    const pw = Math.round(w * dpr);
-    const ph = Math.round(h * dpr);
+    const dpr = Math.min(devicePixelRatio, quality.maxDpr, Math.sqrt(quality.pixelBudget / (w * h))) * dynamicScale;
+    const pw = Math.max(2, Math.round(w * dpr));
+    const ph = Math.max(2, Math.round(h * dpr));
 
     gl.setSize(pw, ph, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
 
     mainTarget.setSize(pw, ph);
-    poolTarget.setSize(Math.ceil(pw * 0.82), Math.ceil(ph * 0.82));
+    poolTarget.setSize(Math.ceil(pw * quality.poolScale), Math.ceil(ph * quality.poolScale));
     foregroundTarget.setSize(Math.ceil(pw * 0.42), Math.ceil(ph * 0.42));
     uniforms.resolution.value.set(pw, ph);
-    reflectionTarget.setSize(Math.ceil(pw * 0.65), Math.ceil(ph * 0.65));
+    reflectionTarget.setSize(Math.ceil(pw * quality.reflectionScale), Math.ceil(ph * quality.reflectionScale));
     needsReflection = true;
+  }
+
+  function setDynamicScale(nextScale) {
+    if (Math.abs(nextScale - dynamicScale) < 0.04) return;
+    dynamicScale = nextScale;
+    resize();
   }
 
   const postScene = new THREE.Scene();
   const postQuad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
+      defines: { POST_TAPS: quality.postTaps },
       uniforms: {
         image: { value: mainTarget.texture },
         foreground: { value: foregroundTarget.texture },
@@ -176,37 +192,44 @@ export function createGardenRenderer(canvas) {
       fragmentShader: postprocessFragmentShader,
     })
   );
+  postQuad.frustumCulled = false;
   postScene.add(postQuad);
   resize();
 
-  function draw(target, cameraMoved = false) {
+  function draw(target, cameraMoved = false, insidePavilion = false) {
     const pos = cam.position;
     uniforms.focus.value = pos.distanceTo(target);
+    uniforms.camPlanes.value.set(cam.near, cam.far);
 
     cranes.update(uniforms.time.value);
-    foreground.move(
-      uniforms.time.value,
-      Math.atan2(pos.x, pos.z),
-      Math.atan2(pos.y - target.y, Math.hypot(pos.x, pos.z)) - 0.3,
-      cam.aspect,
-      uniforms.season.value
-    );
     fish.update(uniforms.time.value);
 
-    // Pass 1 & 2: Koi pool & foreground corner foliage
+    // Pass 1: Koi pool
     gl.setRenderTarget(poolTarget);
     gl.render(fish.scene, cam);
-    gl.setRenderTarget(foregroundTarget);
-    gl.render(foreground.scene, foreground.camera);
 
-    // Pass 3: Directional sun shadow map (updated on growth/season change & softly synced for drifting boat)
+    // Pass 2: Foreground corner foliage (skipped when zoomed inside pavilion where bank == 0)
+    if (!insidePavilion && uniforms.bank.value > 0.01) {
+      foreground.move(
+        uniforms.time.value,
+        Math.atan2(pos.x, pos.z),
+        Math.atan2(pos.y - target.y, Math.hypot(pos.x, pos.z)) - 0.3,
+        cam.aspect,
+        uniforms.season.value
+      );
+      gl.setRenderTarget(foregroundTarget);
+      gl.render(foreground.scene, foreground.camera);
+    }
+
+    // Pass 3: Directional sun shadow map
     const { y: summer, w: winter } = uniforms.season.value;
     const growth = uniforms.growth.value;
     const shadowDirty = prevGrowth !== growth || prevWinter !== winter || prevSummer !== summer;
+    const shadowInterval = insidePavilion ? 0.65 : 0.35;
     if (
       lastShadowTime < 0 ||
       (shadowDirty && uniforms.time.value - lastShadowTime > 0.084) ||
-      uniforms.time.value - lastShadowTime > 0.35
+      uniforms.time.value - lastShadowTime > shadowInterval
     ) {
       prevGrowth = growth;
       prevWinter = winter;
@@ -219,8 +242,9 @@ export function createGardenRenderer(canvas) {
       scene.overrideMaterial = null;
     }
 
-    // Pass 4: Planar lake reflection (throttled when idle, immediate on camera move)
-    if (needsReflection || cameraMoved || uniforms.time.value - lastReflectionTime > 0.109) {
+    // Pass 4: Planar lake reflection (throttled when inside pavilion)
+    const reflInterval = insidePavilion ? 0.28 : 0.109;
+    if (needsReflection || cameraMoved || uniforms.time.value - lastReflectionTime > reflInterval) {
       lastReflectionTime = uniforms.time.value;
       waterPlane.visible = false;
       mirrorCam.position.set(pos.x, -pos.y, pos.z);
@@ -247,9 +271,12 @@ export function createGardenRenderer(canvas) {
     u: uniforms,
     fish,
     boat,
+    artifacts,
+    islets: halongIslets,
     material,
     makeMaterial,
     resize,
+    setDynamicScale,
     draw,
     gl,
     refresh() {

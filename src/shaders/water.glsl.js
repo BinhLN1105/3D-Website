@@ -141,20 +141,20 @@ void main() {
   float puff = smoothstep(.495 - weather.x * .16, .83, cloud + cirrus * .147 - .052);
   float silky = smoothstep(.56, .78, cirrus + .063 * cloud);
 
-  vec3 pale = mix(vec3(.39, .57, .744), vec3(.28, .35, .43), weather.x * .72);
-  vec3 blue = mix(vec3(.128, .252, .359), vec3(.1, .16, .22), weather.x * .75);
+  vec3 pale = mix(vec3(.34, .61, .67), vec3(.26, .35, .41), weather.x * .72);
+  vec3 blue = mix(vec3(.078, .275, .315), vec3(.08, .17, .21), weather.x * .75);
   vec3 sky = mix(pale, blue, pow(horizon, .78));
-  sky += vec3(.055, .048, .036) * (wide - .5);
+  sky += vec3(.048, .056, .042) * (wide - .5);
 
   float luminance = pow(max(0., dot(r, normalize(vec3(.3, .38, -.84)))), 32.) * (1. - weather.x * .7);
-  sky += vec3(.046, .067, .095) * luminance;
-  vec3 cloudCol = mix(vec3(.951, .948, 1.), vec3(.58, .63, .69), weather.x * .75);
-  sky = mix(sky, cloudCol + .13 * luminance, (puff * .55 + silky * .16) * (.99 - .66 * horizon));
-  sky += .051 * roll + .03 * (n4 - .5);
+  sky += vec3(.044, .078, .085) * luminance;
+  vec3 cloudCol = mix(vec3(.955, .958, .98), vec3(.58, .63, .67), weather.x * .75);
+  sky = mix(sky, cloudCol + .13 * luminance, (puff * .52 + silky * .15) * (.99 - .66 * horizon));
+  sky += .048 * roll + .028 * (n4 - .5);
 
-  // Shallow turquoise tint along the island shore
-  float coast = 1. - smoothstep(.65, 4.2, length(vec2(uv.x * .75, uv.y)) - 3.64 + wide * .81);
-  sky = mix(sky, vec3(.066, .284, .284) + vec3(.195, .238, .121) * wide + roll * .107, coast * .49);
+  // Signature Ha Long Bay emerald-jade shallow bay tint hugging the limestone island
+  float coast = 1. - smoothstep(.65, 5.2, length(vec2(uv.x * .75, uv.y)) - 3.64 + wide * .85);
+  sky = mix(sky, vec3(.052, .355, .318) + vec3(.175, .268, .165) * wide + roll * .11, coast * .62);
 
   float shadow = shadowAt(p, .0005);
   sky *= (.66 + .34 * shadow) * (.72 + .28 * boatShadow);

@@ -22,9 +22,14 @@ uniform sampler2D foreground;
 uniform sampler2D depthMap;
 varying vec2 vUv;
 uniform vec2 resolution;
+uniform vec2 camPlanes;
 uniform float bank;
 uniform float focus;
 uniform vec4 season;
+
+#ifndef POST_TAPS
+#define POST_TAPS 16
+#endif
 
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * .1031);
@@ -34,7 +39,9 @@ float hash(vec2 p) {
 
 float depthAt(vec2 uv) {
   float v = texture2D(depthMap, uv).x;
-  return 420. / (1200. - v * 1199.65);
+  float n = camPlanes.x;
+  float f = camPlanes.y;
+  return (n * f) / (f - v * (f - n));
 }
 
 void main() {
@@ -65,10 +72,11 @@ void main() {
   vec4 bokeh = vec4(0.);
   float grain = hash(gl_FragCoord.xy);
   float far = smoothstep(8., 41., z - focus);
+  float invTaps = 1. / float(POST_TAPS);
 
-  // 16-tap golden-angle spiral sampling for bloom, far DOF, foreground bokeh, and SSAO
-  for (int i = 0; i < 16; i++) {
-    float f = (float(i) + .45) / 16.;
+  // Adaptive golden-angle spiral sampling (8 / 12 / 16 taps)
+  for (int i = 0; i < POST_TAPS; i++) {
+    float f = (float(i) + .45) * invTaps;
     float t = float(i) * 2.39996;
     vec2 d = vec2(cos(t), sin(t)) * ratio;
     vec3 s = texture2D(image, uv + d * (.022 * f + .0005)).rgb;
@@ -81,14 +89,15 @@ void main() {
     }
   }
 
-  c *= 1. - .031 * ao * (1. - smoothstep(5., 38., z - focus));
-  c = mix(c, blur * .0625, far * .87);
-  c += bright * .0188;
+  float tapScale = 16. * invTaps;
+  c *= 1. - .031 * ao * tapScale * (1. - smoothstep(5., 38., z - focus));
+  c = mix(c, blur * invTaps, far * .87);
+  c += bright * .0188 * tapScale;
 
   float shaft = exp(-7. * pow(uv.x - .58 - uv.y * .24, 2.) - 2.4 * pow(uv.y - 1., 2.));
   c += shaft * vec3(.067, .059, .044);
 
-  bokeh *= .0625 * bank;
+  bokeh *= invTaps * bank;
   c = c * (1. - bokeh.a) + bokeh.rgb;
 
   c = (c - .42) * 1.094 + .42;

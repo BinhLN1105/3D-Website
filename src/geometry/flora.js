@@ -165,12 +165,12 @@ export function addFern(builder, origin, size, startAngle, frondCount = 9) {
  * - Hanging rock vines
  * - Shoreline lotus pads & pink/white lotus blossoms
  */
-export function buildFlora() {
+export function buildFlora(grassCount = 26600) {
   const builder = new MeshBuilder();
   builder.kind = SurfaceKind.GRASS_STEM;
 
-  // Dense island meadow grass
-  for (let i = 0; i < 26600; i++) {
+  // Dense island meadow grass (scales smoothly with Adaptive Quality)
+  for (let i = 0; i < grassCount; i++) {
     const x = rand(-7.55, 7.43);
     const z = rand(-4.45, 4.73);
     const pt = terrainPoint(x, z, -0.021);
@@ -273,32 +273,19 @@ export function buildFlora() {
     }
   }
 
-  // Shoreline lotus pads & blossoms
-  const lotusPatches = [
-    [-7.1, 1.31],
-    [-6.35, 2.39],
+  // Coastal limestone bay rocks keep only sparse tidal sea-moss pads (removing freshwater lotus pond look)
+  const coastalPads = [
     [-4.46, 3.22],
     [-2.61, 2.99],
-    [-2.13, 3.81],
     [0.84, 3.32],
-    [1.72, 3.95],
-    [3.57, 4.37],
+    [3.57, 4.12],
     [5.57, 2.82],
-    [6.93, 1.6],
-    [7.34, -1.12],
-    [-6.64, -2.4],
-    [-3.06, -3.84],
-    [1, -4.7],
-    [4.49, -3.7],
   ];
-  for (const [lx, lz] of lotusPatches) {
-    for (let i = 0; i < 17; i++) {
-      const pt = vec3(lx + rand(-0.93, 0.93), rand(0.012, 0.031), lz + rand(-0.53, 0.53));
-      if (terrainHeight(pt.x, pt.z) > 0.008) continue;
-      addLotusPad(builder, pt, rand(0.042, 0.178));
-      if (rand() < 0.105) {
-        addFlower(builder, pt, rand(0.04, 0.147), rand(0.073, 0.133), pick([16745643, 16757454, 16774382]), true);
-      }
+  for (const [lx, lz] of coastalPads) {
+    for (let i = 0; i < 4; i++) {
+      const pt = vec3(lx + rand(-0.65, 0.65), rand(0.012, 0.025), lz + rand(-0.35, 0.35));
+      if (terrainHeight(pt.x, pt.z) > 0.006) continue;
+      addLotusPad(builder, pt, rand(0.04, 0.11));
     }
   }
 
