@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#132c33" />
-  <title>Vịnh Hạ Long · BinhLN1105 — Interactive 3D Portfolio</title>
+  <title>Tràng An · BinhLN1105 — Interactive 3D Portfolio</title>
   <link rel="icon" href="data:," />
   <meta name="author" content="BinhLN1105" />
   <meta name="original-author" content="Guizang (@op7418) - https://guizang-isle.op7418.chatgpt.site" />
@@ -17,34 +17,34 @@
   />
 </head>
 <body>
-  <!-- Editorial Ink-Wash Ha Long Bay Preloader (Premium Motion Archetype) -->
-  <div id="preloader" aria-label="Đang khai cảnh Vịnh Hạ Long">
+  <!-- Editorial Ink-Wash Tràng An Preloader (Premium Motion Archetype) -->
+  <div id="preloader" aria-label="Đang khai cảnh Tràng An">
     <div class="cinema-bar top" aria-hidden="true"></div>
     <div class="cinema-bar bottom" aria-hidden="true"></div>
     <div class="mist-layer mist-1" aria-hidden="true"></div>
     <div class="mist-layer mist-2" aria-hidden="true"></div>
 
     <div class="preloader-inner">
-      <div class="preloader-coords">20°54'N &nbsp;·&nbsp; 107°11'E &nbsp;·&nbsp; QUẢNG NINH</div>
+      <div class="preloader-coords">20°15'N &nbsp;·&nbsp; 105°56'E &nbsp;·&nbsp; NINH BÌNH</div>
 
-      <!-- Self-sketching Ha Long Bay karst peaks & bat-wing junk sail SVG crest -->
+      <!-- Self-sketching Tràng An limestone peaks, water-cave arch & boat SVG crest -->
       <svg class="preloader-crest" viewBox="0 0 260 120" fill="none" aria-hidden="true">
         <circle class="crest-halo" cx="130" cy="46" r="28" />
         <!-- Background limestone karst towers -->
         <path class="crest-stroke s1" d="M36 82 C42 64, 46 38, 56 32 C66 28, 74 52, 80 82" />
         <path class="crest-stroke s2" d="M88 82 C94 60, 102 24, 118 20 C134 18, 146 46, 152 82" />
-        <!-- Hon Trong Mai twin silhouettes on right -->
-        <path class="crest-stroke s3" d="M180 82 C182 68, 174 52, 186 44 C194 42, 198 62, 194 82 M204 82 C202 66, 206 48, 214 48 C222 50, 218 68, 216 82" />
-        <!-- Iconic Ha Long bat-wing junk sail silhouette -->
+        <!-- Tràng An natural cave arch silhouette on right -->
+        <path class="crest-stroke s3" d="M174 82 C178 60, 186 42, 198 42 C210 42, 218 60, 222 82 M188 82 C190 66, 193 58, 198 58 C203 58, 206 66, 208 82" />
+        <!-- Wooden sampan sail silhouette -->
         <path class="crest-stroke s4" d="M136 81 C146 79, 162 79, 170 81 M148 79 L148 44 C162 48, 170 60, 166 76 Z M148 56 L163 59 M148 66 L165 68" />
-        <!-- Bay waterline & ripples -->
+        <!-- Emerald river waterline & ripples -->
         <path class="crest-water" d="M18 85 Q130 82 242 85" />
         <ellipse class="crest-ripple r1" cx="152" cy="94" rx="34" ry="4.5" />
         <ellipse class="crest-ripple r2" cx="152" cy="94" rx="60" ry="8" />
       </svg>
 
       <div class="preloader-heading">
-        <div class="preloader-title">Vịnh Hạ Long</div>
+        <div class="preloader-title">Tràng An</div>
         <span class="seal-stamp" aria-hidden="true">BÌNH</span>
       </div>
       <div class="preloader-sub">BinhLN1105 — Creative Developer Portfolio</div>
@@ -52,7 +52,7 @@
       <div class="preloader-progress">
         <div class="preloader-track"><span id="preloader-fill"></span></div>
         <div class="preloader-meta">
-          <span id="preloader-stage">Đánh thức sóng vịnh…</span>
+          <span id="preloader-stage">Đánh thức mặt nước Tràng An…</span>
           <span id="preloader-pct">0%</span>
         </div>
       </div>
@@ -61,11 +61,11 @@
 
   <!-- Static fallback for devices without WebGL 2 -->
   <div id="fallback" hidden>
-    <img src="./fallback-garden.jpg" alt="Vịnh Hạ Long — BinhLN1105" />
+    <img src="./fallback-garden.jpg" alt="Tràng An · Ninh Bình — BinhLN1105" />
     <div class="fallback-scrim"></div>
   </div>
 
-  <canvas id="garden" aria-label="Cảnh 3D Vịnh Hạ Long tương tác" tabindex="0"></canvas>
+  <canvas id="garden" aria-label="Cảnh 3D Tràng An tương tác" tabindex="0"></canvas>
 
   <!-- Minimal Architectural Top Bar (Hairline editorial navigation, zero pill soup) -->
   <header id="top-bar">
@@ -91,7 +91,7 @@
           </svg>
           <span>Âm thanh</span>
         </button>
-        <button type="button" id="btn-enter" class="hud-btn hud-cta">Vào chòi đá</button>
+        <button type="button" id="btn-enter" class="hud-btn hud-cta">Vào thủy đình</button>
       </div>
     </nav>
 
@@ -118,7 +118,7 @@
         rel="noopener noreferrer"
         aria-label="BinhLN1105 · GitHub"
       >
-        <span class="author-coord">20°54'N 107°11'E</span>
+        <span class="author-coord">20°15'N 105°56'E</span>
         <span class="author-name">BINHLN1105</span>
       </a>
     </div>
@@ -128,7 +128,7 @@
   <aside id="guide-popover" role="dialog" aria-label="Chỉ dẫn tương tác và phím tắt" hidden>
     <div class="guide-head">
       <div>
-        <div class="guide-eyebrow">VỊNH HẠ LONG · PORTFOLIO 3D</div>
+        <div class="guide-eyebrow">TRÀNG AN · NINH BÌNH · PORTFOLIO 3D</div>
         <div class="guide-title">Chỉ dẫn &amp; Phím tắt</div>
       </div>
       <button type="button" id="btn-guide-close" class="guide-close" aria-label="Đóng chỉ dẫn">
@@ -141,10 +141,10 @@
     <div class="guide-section">
       <div class="guide-label">Tương tác trực tiếp</div>
       <ul class="guide-list">
-        <li><strong>Kéo chuột</strong><span>Xoay 360° ngắm vịnh &amp; đảo đá</span></li>
-        <li><strong>Cuộn chuột</strong><span>Tiến vào bàn đá trong chòi gỗ</span></li>
-        <li><strong>Chạm thuyền / phao câu</strong><span>Giật cần câu, tung sóng &amp; gọi cá koi</span></li>
-        <li><strong>Chạm đảo đá / nước / cây</strong><span>Nở rêu hoa, gợn sóng &amp; chuyển mùa</span></li>
+        <li><strong>Kéo chuột</strong><span>Xoay 360° ngắm sông nước &amp; núi đá</span></li>
+        <li><strong>Cuộn chuột</strong><span>Tiến vào bàn đá trong thủy đình</span></li>
+        <li><strong>Chạm thuyền / thiên nga / vịt</strong><span>Giật cần câu, vỗ cánh &amp; tạo sóng</span></li>
+        <li><strong>Chạm núi đá / nước / cây</strong><span>Nở rêu hoa, gợn sóng &amp; chuyển mùa</span></li>
       </ul>
     </div>
 
@@ -162,9 +162,9 @@
     </div>
   </aside>
 
-  <!-- Whisper-quiet bottom scroll cue (Leaves 100% of Ha Long Bay landscape unobstructed) -->
+  <!-- Whisper-quiet bottom scroll cue (Leaves 100% of Tràng An landscape unobstructed) -->
   <button id="scroll-cue" type="button" aria-label="Cuộn chuột để tiến vào bàn đá">
-    <span>Cuộn vào bàn đá</span>
+    <span>Cuộn vào thủy đình</span>
     <svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="M8 3v10m0 0-3-3m3 3 3-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
@@ -172,20 +172,22 @@
 
   <!-- Inside-Pavilion Editorial Index Bar (Hairline horizontal index) -->
   <div id="table-bar" aria-label="Mục lục trên bàn đá">
-    <div class="table-caption">CHỌN VẬT PHẨM TRÊN BÀN ĐÁ</div>
+    <div class="table-caption">CHỌN VẬT PHẨM TRÊN BÀN ĐÁ · HOẶC GẢY ĐÀN NGUYỆT BÊN CỘT THỦY ĐÌNH</div>
     <div class="table-index">
       <button type="button" class="idx-btn" data-artifact="about"><span class="idx-num">01</span>Cuộn Thư · Giới thiệu</button>
       <button type="button" class="idx-btn" data-artifact="projects"><span class="idx-num">02</span>Bút Nghiên · Dự án</button>
       <button type="button" class="idx-btn" data-artifact="skills"><span class="idx-num">03</span>Trà Đạo · Kỹ năng</button>
       <button type="button" class="idx-btn" data-artifact="contact"><span class="idx-num">04</span>Phong Thư · Liên hệ</button>
-      <button type="button" id="btn-exit-table" class="idx-btn idx-exit">Ra ngoài vịnh ↑</button>
+      <button type="button" id="btn-zither" class="idx-btn idx-zither" title="Gảy hoặc đổi làn điệu Đàn Nguyệt"><span class="idx-num">♪</span><span>Đàn Nguyệt</span></button>
+      <button type="button" id="btn-zither-stop" class="idx-btn idx-zither-stop" title="Dừng tiếng đàn" aria-label="Dừng tiếng đàn" hidden>■</button>
+      <button type="button" id="btn-exit-table" class="idx-btn idx-exit">Ra ngoài hồ ↑</button>
     </div>
   </div>
 
   <!-- Crisp architectural 3D artifact hover tooltip -->
   <div id="artifact-tooltip" role="tooltip" aria-hidden="true"></div>
 
-  <!-- Bespoke Artifact-Matched Modal (4 handcrafted styles: Scroll / Stitched Folio / Jade Lacquer Tea / Wax-Sealed Letter) -->
+  <!-- Bespoke Artifact-Matched Modal (4 handcrafted styles + Fold-Out Project Preview Note Slip) -->
   <div id="portfolio-modal" role="dialog" aria-modal="true" hidden>
     <div class="modal-stage">
       <div class="scroll-roller left" aria-hidden="true"></div>
@@ -202,6 +204,8 @@
         <div id="modal-body"></div>
       </div>
       <div class="scroll-roller right" aria-hidden="true"></div>
+      <!-- Diegetic Paper Note Slip that flips out smoothly from the right edge of the Projects Book on hover! -->
+      <aside id="project-note-slip" class="project-note-slip" aria-live="polite" hidden></aside>
     </div>
   </div>
 

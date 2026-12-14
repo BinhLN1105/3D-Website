@@ -10,6 +10,7 @@ import { createForegroundFoliage } from '../environment/foregroundFoliage.js';
 import { createAmbientParticles } from '../environment/particles.js';
 import { createRainSystem } from '../environment/rain.js';
 import { createFishingBoat } from '../fauna/fishingBoat.js';
+import { createWaterfowl } from '../fauna/waterfowl.js';
 import { createTableArtifacts } from '../fauna/tableArtifacts.js';
 import { createHaLongIslets } from '../geometry/halongIslets.js';
 
@@ -114,16 +115,17 @@ export function createGardenRenderer(canvas, glContext, quality) {
   const particles = createAmbientParticles(uniforms);
   const rain = createRainSystem(uniforms, quality.rainCount);
   const boat = createFishingBoat(uniforms);
+  const waterfowl = createWaterfowl(uniforms);
   const artifacts = createTableArtifacts(uniforms);
   const halongIslets = createHaLongIslets(uniforms);
 
-  // Layer 0: main island & water, Layer 1: particles & rain (main only), Layer 2: seabirds, junk boat, distant karst islets, table artifacts & planted flora
+  // Layer 0: main island & water, Layer 1: particles & rain (main only), Layer 2: seabirds, junk boat, waterfowl, distant karst islets, table artifacts & planted flora
   cam.layers.enable(1);
   cam.layers.enable(2);
   mirrorCam.layers.enable(2);
   cranes.group.traverse((obj) => obj.layers.set(2));
   particles.layers.set(1);
-  scene.add(particles, rain, cranes.group, boat.group, artifacts.group, halongIslets.mesh);
+  scene.add(particles, rain, cranes.group, boat.group, waterfowl.group, artifacts.group, halongIslets.mesh);
 
   const waterPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2),
@@ -271,6 +273,7 @@ export function createGardenRenderer(canvas, glContext, quality) {
     u: uniforms,
     fish,
     boat,
+    waterfowl,
     artifacts,
     islets: halongIslets,
     material,

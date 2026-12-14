@@ -570,26 +570,26 @@ function addKarstIslet(builder, item) {
   }
 }
 
-// Complete 360-degree Ha Long Bay archipelago surrounding the hero island
+// Complete 360-degree Tràng An · Ninh Bình limestone karst ring surrounding the water pavilion island
 const ISLET_LAYOUT = [
-  // Rear-left bay (prominent in default Hero view)
-  { name: 'Đảo Đá Vôi Tây Bắc', cx: -8.8, cz: -11.6, rx: 1.65, rz: 1.25, h: 3.25, lx: 0.25, lz: 0.08, u: 0.24, seed: 1.3, treeCount: 2 },
-  { name: 'Đảo Rêu Xanh', cx: -11.8, cz: -14.8, rx: 2.1, rz: 1.5, h: 3.75, lx: -0.3, lz: 0.12, u: 0.22, seed: 2.7, treeCount: 2 },
-  { name: 'Hòn Sương Mờ', cx: -6.2, cz: -16.8, rx: 1.55, rz: 1.2, h: 2.85, lx: 0.18, lz: -0.1, u: 0.2, seed: 3.4, treeCount: 1 },
-  // Rear-right bay: Iconic Hòn Trống Mái twin leaning islets
-  { name: 'Hòn Trống', cx: 6.95, cz: -11.4, rx: 0.92, rz: 0.74, h: 2.8, lx: 0.56, lz: 0.06, u: 0.44, seed: 7.2, twin: true, treeCount: 1 },
-  { name: 'Hòn Mái', cx: 8.95, cz: -11.9, rx: 0.88, rz: 0.72, h: 2.6, lx: -0.52, lz: -0.05, u: 0.44, seed: 8.6, twin: true, treeCount: 1 },
-  { name: 'Hòn Đỉnh Ngọc', cx: 12.2, cz: -15.4, rx: 1.85, rz: 1.35, h: 3.2, lx: 0.22, lz: -0.08, u: 0.24, seed: 9.4, treeCount: 2 },
-  { name: 'Hòn Cổng Trời', cx: 1.6, cz: -19.5, rx: 2.0, rz: 1.45, h: 3.0, lx: -0.15, lz: 0, u: 0.22, seed: 4.8, arch: true },
-  // East & West flank islets
-  { name: 'Hòn Cánh Buồm Tây', cx: -15.4, cz: -2.4, rx: 1.9, rz: 1.5, h: 3.45, lx: 0.3, lz: -0.15, u: 0.26, seed: 11.2, treeCount: 2 },
-  { name: 'Hòn Hải Âu Đông', cx: 15.2, cz: -1.8, rx: 1.85, rz: 1.4, h: 3.35, lx: -0.28, lz: 0.1, u: 0.26, seed: 12.6, treeCount: 2 },
-  // Front-bay 360-degree islets
-  { name: 'Hòn Nam Tây', cx: -12.8, cz: 10.6, rx: 1.75, rz: 1.35, h: 3.15, lx: 0.24, lz: -0.14, u: 0.26, seed: 14.1, treeCount: 2 },
-  { name: 'Hòn Nam Đông', cx: 12.6, cz: 10.2, rx: 1.85, rz: 1.4, h: 3.3, lx: -0.22, lz: -0.12, u: 0.25, seed: 15.7, treeCount: 2 },
-  { name: 'Hòn Bến Nam', cx: -6.4, cz: 15.8, rx: 1.6, rz: 1.25, h: 3.0, lx: 0.2, lz: -0.15, u: 0.28, seed: 16.9, treeCount: 1 },
-  { name: 'Hòn Gió Biển', cx: 6.8, cz: 16.4, rx: 1.75, rz: 1.35, h: 3.1, lx: -0.18, lz: -0.1, u: 0.24, seed: 18.3, treeCount: 2 },
-  { name: 'Hòn Ngoài Khơi', cx: 0.4, cz: 21.2, rx: 2.1, rz: 1.5, h: 3.45, lx: 0.1, lz: -0.08, u: 0.22, seed: 19.5, treeCount: 2 },
+  // Rear-left mountains (prominent in default Hero view)
+  { name: 'Núi Non Nước', cx: -8.8, cz: -11.6, rx: 1.65, rz: 1.25, h: 3.25, lx: 0.25, lz: 0.08, u: 0.24, seed: 1.3, treeCount: 2 },
+  { name: 'Đỉnh Rêu Xanh', cx: -11.8, cz: -14.8, rx: 2.1, rz: 1.5, h: 3.75, lx: -0.3, lz: 0.12, u: 0.22, seed: 2.7, treeCount: 2 },
+  { name: 'Núi Sương Mờ', cx: -6.2, cz: -16.8, rx: 1.55, rz: 1.2, h: 2.85, lx: 0.18, lz: -0.1, u: 0.2, seed: 3.4, treeCount: 1 },
+  // Rear-right twin limestone spires & natural water-cave arch (Vòm Hang Sáng)
+  { name: 'Song Thạch Tây', cx: 6.95, cz: -11.4, rx: 0.92, rz: 0.74, h: 2.8, lx: 0.56, lz: 0.06, u: 0.44, seed: 7.2, twin: true, treeCount: 1 },
+  { name: 'Song Thạch Đông', cx: 8.95, cz: -11.9, rx: 0.88, rz: 0.72, h: 2.6, lx: -0.52, lz: -0.05, u: 0.44, seed: 8.6, twin: true, treeCount: 1 },
+  { name: 'Núi Ngọc Bích', cx: 12.2, cz: -15.4, rx: 1.85, rz: 1.35, h: 3.2, lx: 0.22, lz: -0.08, u: 0.24, seed: 9.4, treeCount: 2 },
+  { name: 'Vòm Hang Sáng', cx: 1.6, cz: -19.5, rx: 2.0, rz: 1.45, h: 3.0, lx: -0.15, lz: 0, u: 0.22, seed: 4.8, arch: true },
+  // East & West flank limestone karsts
+  { name: 'Núi Mây Tây', cx: -15.4, cz: -2.4, rx: 1.9, rz: 1.5, h: 3.45, lx: 0.3, lz: -0.15, u: 0.26, seed: 11.2, treeCount: 2 },
+  { name: 'Núi Cò Trắng', cx: 15.2, cz: -1.8, rx: 1.85, rz: 1.4, h: 3.35, lx: -0.28, lz: 0.1, u: 0.26, seed: 12.6, treeCount: 2 },
+  // Front 360-degree limestone karsts
+  { name: 'Núi Vũ Lâm Tây', cx: -12.8, cz: 10.6, rx: 1.75, rz: 1.35, h: 3.15, lx: 0.24, lz: -0.14, u: 0.26, seed: 14.1, treeCount: 2 },
+  { name: 'Núi Vũ Lâm Đông', cx: 12.6, cz: 10.2, rx: 1.85, rz: 1.4, h: 3.3, lx: -0.22, lz: -0.12, u: 0.25, seed: 15.7, treeCount: 2 },
+  { name: 'Bến Khê Cốc', cx: -6.4, cz: 15.8, rx: 1.6, rz: 1.25, h: 3.0, lx: 0.2, lz: -0.15, u: 0.28, seed: 16.9, treeCount: 1 },
+  { name: 'Núi Gió Ngàn', cx: 6.8, cz: 16.4, rx: 1.75, rz: 1.35, h: 3.1, lx: -0.18, lz: -0.1, u: 0.24, seed: 18.3, treeCount: 2 },
+  { name: 'Đỉnh Tràng An', cx: 0.4, cz: 21.2, rx: 2.1, rz: 1.5, h: 3.45, lx: 0.1, lz: -0.08, u: 0.22, seed: 19.5, treeCount: 2 },
 ];
 
 /**

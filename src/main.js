@@ -51,7 +51,7 @@ async function boot() {
   }
 
   // Stage 1: Adaptive Quality & WebGL2 multi-pass pipeline
-  updateBootProgress(15, 'Khơi sóng xanh ngọc & ánh sáng vịnh…');
+  updateBootProgress(15, 'Khơi nước xanh ngọc & sương sớm Tràng An…');
   await nextFrame();
   const quality = detectQualityProfile(glContext);
   const renderer = createGardenRenderer(canvas, glContext, quality);
@@ -63,19 +63,19 @@ async function boot() {
     return builderFn().mesh(material);
   }
 
-  updateBootProgress(36, 'Tạc đảo đá vôi & Hòn Trống Mái…');
+  updateBootProgress(36, 'Tạc núi đá vôi & vòm hang luồn…');
   await nextFrame();
   const terrainMesh = buildSeeded(buildTerrain, 3574871723);
 
-  updateBootProgress(56, 'Dựng chòi gỗ lim & bàn đá…');
+  updateBootProgress(56, 'Dựng thủy đình gỗ lim & bàn đá…');
   await nextFrame();
   const pavilionMesh = buildSeeded(buildPavilion, 3190526952);
 
-  updateBootProgress(74, 'Giong buồm cánh dơi & phủ tán xanh…');
+  updateBootProgress(74, 'Giong thuyền gỗ & phủ tán cổ thụ…');
   await nextFrame();
   const treesMesh = buildSeeded(buildTrees, 3308471456);
 
-  updateBootProgress(90, 'Gọi gió biển & đàn hải âu về vịnh…');
+  updateBootProgress(90, 'Gọi gió núi & đàn chim trắng về đầm…');
   await nextFrame();
   const floraMesh = buildSeeded(() => buildFlora(quality.grassCount), 2213129001);
   scene.add(terrainMesh, pavilionMesh, treesMesh, floraMesh);
@@ -213,8 +213,40 @@ async function boot() {
     }
   }
 
+  function stopZither() {
+    audio.stopZitherPiece();
+    ui.setZitherState(null);
+    showToast('Đã dừng tiếng Đàn Nguyệt');
+  }
+
+  function playRandomZither() {
+    userMuted = false;
+    if (!audio.enabled && window.AudioContext) {
+      audio.toggle();
+      ui.setAudioState(audio.enabled);
+    }
+    artifacts.triggerZitherStrum(1.1);
+    audio.playRandomZitherPiece(
+      () => artifacts.triggerZitherStrum(0.75),
+      () => ui.setZitherState(null),
+      (title) => {
+        ui.setZitherState(title);
+        showToast(`♪ Đàn Nguyệt · ${title}`);
+      }
+    );
+  }
+
   function openArtifactSequence(id) {
     if (!id || ui.isModalOpen()) return;
+    if (id === 'zither') {
+      // Clicking the 3D lute directly toggles play / mute-strings naturally!
+      if (audio.isZitherPlaying()) {
+        stopZither();
+      } else {
+        playRandomZither();
+      }
+      return;
+    }
     ensureAudioUnlocked();
     ui.hideTooltip();
     ui.closeGuide();
@@ -225,7 +257,7 @@ async function boot() {
     const noteByArtifact = { about: 4, projects: 2, skills: 5, contact: 6 };
     audio.pluck(noteByArtifact[id] ?? 4, 0.052);
 
-    const delayMs = prefersReducedMotion ? 0 : 540;
+    const delayMs = prefersReducedMotion ? 0 : 620;
     if (delayMs === 0) {
       ui.openModal(id);
       return;
@@ -297,7 +329,13 @@ async function boot() {
       ensureAudioUnlocked();
       setWeather(currentWeather + 1);
     },
-    onToggleAudio: toggleAudio,
+    onToggleAudio: () => {
+      toggleAudio();
+      if (!audio.enabled) {
+        audio.stopZitherPiece();
+        ui.setZitherState(null);
+      }
+    },
     onPauseChange: setScenePaused,
     onSelectArtifact: openArtifactSequence,
     onModalClose: () => {
@@ -308,6 +346,12 @@ async function boot() {
       ensureAudioUnlocked();
       audio.pluck(7, 0.032, 0.04);
     },
+    onPageFlipAudio: () => {
+      ensureAudioUnlocked();
+      audio.playPageFlip();
+    },
+    onPlayZither: playRandomZither,
+    onStopZither: stopZither,
   });
 
   function updateRegrowth() {
@@ -364,12 +408,25 @@ async function boot() {
       return;
     }
 
-    // 1. Check direct click on the wooden bat-wing boat or fishing bobber first
+    // 1. Check direct click on the wooden bat-wing boat, fishing bobber, or swimming swans/ducks first
     const boatHit = renderer.boat.raycastBoat(clientX, clientY, cam);
     if (boatHit) {
       renderer.boat.triggerInteract(boatHit, renderer.fish, ripple);
       audio.pluck(boatHit === 'bobber' ? 7 : 5, 0.056);
       audio.pluck(9, 0.034, 0.13);
+      return;
+    }
+
+    const birdHit = renderer.waterfowl.raycastWaterfowl(clientX, clientY, cam);
+    if (birdHit) {
+      renderer.waterfowl.triggerInteract(birdHit.index, ripple);
+      if (birdHit.kind === 'swan') {
+        audio.pluck(6, 0.052);
+        audio.pluck(8, 0.036, 0.15);
+      } else {
+        audio.pluck(8, 0.048);
+        audio.pluck(10, 0.032, 0.11);
+      }
       return;
     }
 
@@ -444,8 +501,10 @@ async function boot() {
     if (!prev) {
       if (e.pointerType === 'mouse' && scrollProgress < 0.25) {
         const boatHover = renderer.boat.raycastBoat(x, y, cam);
-        canvas.classList.toggle('pointer', Boolean(boatHover));
-        if (!prefersReducedMotion && !boatHover) {
+        const birdHover = !boatHover && renderer.waterfowl.raycastWaterfowl(x, y, cam);
+        const interactiveHover = Boolean(boatHover || birdHover);
+        canvas.classList.toggle('pointer', interactiveHover);
+        if (!prefersReducedMotion && !interactiveHover) {
           interaction.brush(x, y);
         }
       }
@@ -515,7 +574,20 @@ async function boot() {
         return;
       }
     }
-    if (ui.isModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Allow left/right arrow keys to flip pages naturally while reading the Projects book!
+    if (ui.isModalOpen()) {
+      if (ui.getOpenSectionId?.() === 'projects') {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          ui.flipProjectPage(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          ui.flipProjectPage(-1);
+        }
+      }
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const actions = {
       ArrowLeft: () => orbitBy(-54, 0),
@@ -672,6 +744,7 @@ async function boot() {
     updateRegrowth();
     interaction.update(dt);
     renderer.boat.update(elapsed, dt, renderer.fish, ripple);
+    renderer.waterfowl.update(elapsed, dt, ripple);
     artifacts.update(elapsed, dt, hoveredArtifactId, insidePavilion);
 
     if (elapsed > nextAmbientRipple) {

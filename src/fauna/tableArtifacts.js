@@ -172,20 +172,23 @@ function buildScrollArtifact(material) {
   const buildRoller = () => {
     const rb = new MeshBuilder();
     rb.kind = SurfaceKind.PAVILION;
-    rb.line(vec3(0, 0.017, -0.058), vec3(0, 0.017, 0.058), 0.0165, parchmentRoll, 14);
-    rb.line(vec3(0, 0.017, -0.072), vec3(0, 0.017, 0.072), 0.0085, mahogany, 10);
+    // Centered at local y = 0 so the roller spins cleanly around its own wooden shaft axis while unrolling!
+    rb.line(vec3(0, 0, -0.058), vec3(0, 0, 0.058), 0.0165, parchmentRoll, 14);
+    rb.line(vec3(0, 0, -0.072), vec3(0, 0, 0.072), 0.0085, mahogany, 10);
     // Brass collars + jade finial beads at both ends
     for (const s of [-1, 1]) {
-      rb.tube([vec3(0, 0.017, s * 0.062), vec3(0, 0.017, s * 0.07)], [0.011, 0.011], brass, 10, 0, true);
-      rb.ball(vec3(0, 0.017, s * 0.076), vec3(0.009, 0.009, 0.009), jade, 10, 8);
+      rb.tube([vec3(0, 0, s * 0.062), vec3(0, 0, s * 0.07)], [0.011, 0.011], brass, 10, 0, true);
+      rb.ball(vec3(0, 0, s * 0.076), vec3(0.009, 0.009, 0.009), jade, 10, 8);
     }
-    return rb.mesh(material);
+    const m = rb.mesh(material);
+    m.position.y = 0.017;
+    return m;
   };
 
   const leftRoller = buildRoller();
   const rightRoller = buildRoller();
-  leftRoller.position.x = -0.062;
-  rightRoller.position.x = 0.062;
+  leftRoller.position.x = -0.056;
+  rightRoller.position.x = 0.056;
 
   root.add(sheetMesh, ribbonMesh, leftRoller, rightRoller);
   return { root, parts: { sheetMesh, ribbonMesh, leftRoller, rightRoller } };
@@ -390,26 +393,33 @@ function buildContactArtifact(material) {
   envPivot.position.set(-0.012, 0, 0);
   envPivot.rotation.y = -0.22;
 
-  // Envelope body pocket
+  // Hollow envelope pocket: back panel (y=0.0012), side/bottom walls, front pocket panel (y=0.0086)
+  // leaving a real open slot at the top (-Z) so the inner letter slides cleanly out without ever clipping!
   const bodyB = new MeshBuilder();
   bodyB.kind = SurfaceKind.PAVILION;
-  bodyB.box(vec3(0, 0.005, 0), 0.126, 0.007, 0.086, ivory);
-  bodyB.box(vec3(0, 0.0092, 0.039), 0.126, 0.002, 0.006, goldTrim);
+  bodyB.box(vec3(0, 0.0014, 0), 0.126, 0.0022, 0.086, ivoryFold); // bottom/back sheet
+  bodyB.box(vec3(0, 0.0084, 0.002), 0.126, 0.002, 0.082, ivory); // front pocket sheet
+  bodyB.box(vec3(-0.061, 0.005, 0), 0.004, 0.0072, 0.086, ivoryFold); // left sealed edge
+  bodyB.box(vec3(0.061, 0.005, 0), 0.004, 0.0072, 0.086, ivoryFold); // right sealed edge
+  bodyB.box(vec3(0, 0.005, 0.041), 0.126, 0.0072, 0.004, ivoryFold); // bottom sealed edge
+  bodyB.box(vec3(0, 0.0098, 0.039), 0.126, 0.0016, 0.005, goldTrim); // delicate gold footer trim
   const envBodyMesh = bodyB.mesh(material);
 
-  // Inner cream letter card tucked inside the envelope pocket; rises & slides smoothly out when opened!
+  // Inner cream letter card nestled completely inside the hollow pocket (y = 0.0048);
+  // stays hidden inside until the flap flips wide open, then slides cleanly out along -Z!
   const letterB = new MeshBuilder();
   letterB.kind = SurfaceKind.PAVILION;
-  letterB.box(vec3(0, 0, 0), 0.11, 0.0022, 0.072, letterCream);
+  letterB.box(vec3(0, 0, 0), 0.106, 0.0018, 0.068, letterCream);
   for (let row = 0; row < 3; row++) {
-    letterB.box(vec3(0, 0.0014, -0.016 + row * 0.016), 0.074, 0.0008, 0.003, hexToRgb(0x4a3b2e));
+    letterB.box(vec3(0, 0.0011, -0.015 + row * 0.015), 0.07, 0.0006, 0.0026, hexToRgb(0x4a3b2e));
   }
   const letterCard = letterB.mesh(material);
-  letterCard.position.set(0, 0.0056, 0);
+  letterCard.position.set(0, 0.0048, 0.003);
+  letterCard.visible = false;
 
-  // HINGED TRIANGULAR ENVELOPE FLAP pivoting along the top edge (z = -0.043, y = 0.0102)
+  // HINGED TRIANGULAR ENVELOPE FLAP pivoting along the top crease (z = -0.043, y = 0.0098)
   const flapPivot = new THREE.Group();
-  flapPivot.position.set(0, 0.0102, -0.043);
+  flapPivot.position.set(0, 0.0098, -0.043);
 
   const flapB = new MeshBuilder();
   flapB.kind = SurfaceKind.PAVILION;
@@ -452,11 +462,148 @@ function buildContactArtifact(material) {
   return { root, parts: { envPivot, flapPivot, letterCard, sealMesh } };
 }
 
+/**
+ * 5. Đàn Nguyệt (Đàn Kìm — traditional Vietnamese moon lute) leaning gracefully
+ * against the rear-right ironwood column inside the pavilion (100% clear of the balustrade!).
+ * Features round paulownia moon body, dark rosewood rim, raised bamboo frets,
+ * curved pegbox with twin wooden tuning pegs, silk tassel & subtle acoustic shimmer rings.
+ */
+function buildDanNguyetArtifact(material) {
+  const root = new THREE.Group();
+  const rosewood = hexToRgb(0x4a2214);
+  const darkWood = hexToRgb(0x2e160d);
+  const moonFace = hexToRgb(0xd4b078);
+  const moonTrim = hexToRgb(0x6c361f);
+  const ivoryFret = hexToRgb(0xefe6d0);
+  const silkString = hexToRgb(0xe8cf86);
+  const tasselRed = hexToRgb(0xb03224);
+
+  // Entire lute leans gently backward (~14°) against the ironwood pillar so its round base rests on the stone floor
+  const bodyPivot = new THREE.Group();
+  bodyPivot.position.set(0, 0.135, 0);
+  bodyPivot.rotation.x = -0.22;
+
+  const b = new MeshBuilder();
+  b.kind = SurfaceKind.PAVILION;
+
+  // 1. Iconic full-moon circular wooden soundbox (diameter ~0.25m, thickness ~0.044m) facing +Z
+  const rimSegs = 22;
+  const frontPts = [];
+  const backPts = [];
+  const rad = 0.122;
+  const halfT = 0.022;
+  for (let i = 0; i <= rimSegs; i++) {
+    const a = (i / rimSegs) * TAU;
+    frontPts.push(vec3(Math.cos(a) * rad, Math.sin(a) * rad, halfT));
+    backPts.push(vec3(Math.cos(a) * rad, Math.sin(a) * rad, -halfT));
+  }
+  // Soundbox cylindrical wall & front/back faces
+  const fCenter = b.vert(vec3(0, 0, halfT + 0.003), vec3(0, 0, 1), scaleRgb(moonFace, 1.05));
+  const bCenter = b.vert(vec3(0, 0, -halfT - 0.002), vec3(0, 0, -1), rosewood);
+  const fRing = [];
+  const bRing = [];
+  for (let i = 0; i <= rimSegs; i++) {
+    const a = (i / rimSegs) * TAU;
+    const nx = Math.cos(a);
+    const ny = Math.sin(a);
+    fRing.push(b.vert(frontPts[i], vec3(0, 0, 1), moonFace));
+    bRing.push(b.vert(backPts[i], vec3(0, 0, -1), rosewood));
+    if (i > 0) {
+      b.tri(fCenter, fRing[i - 1], fRing[i]);
+      b.tri(bCenter, bRing[i], bRing[i - 1]);
+      // Side rim quad
+      const s0 = b.vert(frontPts[i - 1], vec3(nx, ny, 0), rosewood);
+      const s1 = b.vert(frontPts[i], vec3(nx, ny, 0), rosewood);
+      const s2 = b.vert(backPts[i], vec3(nx, ny, 0), darkWood);
+      const s3 = b.vert(backPts[i - 1], vec3(nx, ny, 0), darkWood);
+      b.quad(s0, s3, s2, s1);
+    }
+  }
+  // Rosewood binding rings around the moon face & carved wooden tailpiece bridge (ngựa đàn)
+  b.tube(frontPts, 0.0065, moonTrim, 5);
+  b.box(vec3(0, -0.055, halfT + 0.008), 0.056, 0.014, 0.014, darkWood);
+  // Subtle decorative pearl coin rosette at center of soundboard
+  b.ball(vec3(0, 0.015, halfT + 0.004), vec3(0.014, 0.014, 0.003), ivoryFret, 10, 4);
+
+  // 2. Slender long Vietnamese neck (cần đàn) rising smoothly from top of moon body (y = 0.11 -> 0.56)
+  b.box(vec3(0, 0.335, 0.002), 0.028, 0.45, 0.022, rosewood);
+
+  // 8 characteristic raised bamboo/ivory frets (phím đàn cao) along neck & upper moon face
+  for (let f = 0; f < 8; f++) {
+    const fy = 0.065 + f * 0.056;
+    b.box(vec3(0, fy, halfT + (fy > 0.115 ? -0.005 : 0.006)), 0.032, 0.0055, 0.014, ivoryFret);
+  }
+
+  // 3. Curved carved pegbox finial (đầu đàn uốn cong) + 2 traditional wooden tuning pegs (trục đàn)
+  b.tube(
+    [vec3(0, 0.55, 0.002), vec3(0, 0.61, -0.008), vec3(0, 0.655, -0.035), vec3(0, 0.64, -0.062)],
+    [0.016, 0.015, 0.013, 0.009],
+    darkWood,
+    7,
+    0.01,
+    true
+  );
+  // Twin tuning pegs sticking out left & right
+  b.line(vec3(-0.058, 0.575, -0.005), vec3(0.018, 0.575, -0.005), 0.0065, darkWood, 6);
+  b.ball(vec3(-0.062, 0.575, -0.005), vec3(0.01, 0.01, 0.01), ivoryFret, 6, 4);
+  b.line(vec3(-0.018, 0.605, -0.01), vec3(0.058, 0.605, -0.01), 0.0065, darkWood, 6);
+  b.ball(vec3(0.062, 0.605, -0.01), vec3(0.01, 0.01, 0.01), ivoryFret, 6, 4);
+
+  // Vermilion silk tassel hanging gently from the scroll finial
+  b.line(vec3(0, 0.635, -0.056), vec3(0.012, 0.52, -0.052), 0.0045, tasselRed, 5, 0.008);
+
+  // 4. Two gleaming silk strings running from bridge up over frets to the pegbox
+  for (const sx of [-0.0065, 0.0065]) {
+    b.line(vec3(sx, -0.055, halfT + 0.013), vec3(sx, 0.58, 0.017), 0.0014, silkString, 4);
+  }
+
+  const luteMesh = b.mesh(material);
+  bodyPivot.add(luteMesh);
+
+  // Warm floating golden acoustic rings radiating softly from the moon soundbox when played
+  const noteRings = [];
+  const ringGeo = new THREE.TorusGeometry(0.068, 0.003, 6, 24);
+  for (let i = 0; i < 3; i++) {
+    const rm = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xf4cf76,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      })
+    );
+    rm.layers.set(2);
+    bodyPivot.add(rm);
+    noteRings.push(rm);
+  }
+
+  root.add(bodyPivot);
+  return { root, parts: { bodyPivot, noteRings } };
+}
+
+// Compute pavilion-local world position aligned with `pavYaw = 0.08` from `pavilion.js`
+const PAV_YAW = 0.08;
+const atPavilionFloor = (lx, lz) =>
+  vec3(lx, 0.085, lz).applyAxisAngle(vec3(0, 1, 0), PAV_YAW).add(PAVILION_ORIGIN);
+
 const ARTIFACT_DEFS = [
   { id: 'about', label: 'Cuộn Thư', subtitle: 'Giới thiệu', offset: vec3(-0.145, 0, -0.095), yaw: 0.24, build: buildScrollArtifact },
   { id: 'projects', label: 'Bút Nghiên', subtitle: 'Dự án', offset: vec3(0.115, 0, -0.105), yaw: -0.18, build: buildProjectsArtifact },
   { id: 'skills', label: 'Trà Đạo', subtitle: 'Kỹ năng', offset: vec3(0.145, 0, 0.11), yaw: -0.35, build: buildTeaSetArtifact },
   { id: 'contact', label: 'Phong Thư', subtitle: 'Liên hệ', offset: vec3(-0.135, 0, 0.115), yaw: 0.32, build: buildContactArtifact },
+  {
+    id: 'zither',
+    label: 'Đàn Nguyệt',
+    subtitle: 'Gảy làn điệu dân gian',
+    // Leaning cleanly against the rear-right ironwood pillar (+0.68, -0.68): 100% inside pavilion & clear of rails!
+    worldPos: atPavilionFloor(0.51, -0.49),
+    hitRadius: 0.22,
+    hitYOffset: 0.34,
+    tooltipYOffset: 0.62,
+    yaw: -0.68,
+    build: buildDanNguyetArtifact,
+  },
 ];
 
 /**
@@ -485,16 +632,20 @@ export function createTableArtifacts(sharedUniforms) {
     const hoverUniform = { value: 0 };
     const mat = makeArtifactMat(sharedUniforms, hoverUniform, lanternGlowUniform);
     const { root, parts } = def.build(mat);
-    root.position.copy(TABLE_CENTER).add(def.offset);
+    if (def.worldPos) {
+      root.position.copy(def.worldPos);
+    } else {
+      root.position.copy(TABLE_CENTER).add(def.offset);
+    }
     root.rotation.y = def.yaw;
     root.traverse((obj) => obj.layers.set(2));
     group.add(root);
 
     const hitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 8, 6),
+      new THREE.SphereGeometry(def.hitRadius ?? 0.09, 8, 6),
       new THREE.MeshBasicMaterial({ visible: false })
     );
-    hitSphere.position.copy(root.position).add(vec3(0, 0.032, 0));
+    hitSphere.position.copy(root.position).add(vec3(0, def.hitYOffset ?? 0.032, 0));
     hitSphere.userData.artifactId = def.id;
     group.add(hitSphere);
 
@@ -513,9 +664,14 @@ export function createTableArtifacts(sharedUniforms) {
   const hitMeshes = entries.map((e) => e.hitMesh);
   const lanternWorld = vec3();
   let activeArtifactId = null;
+  let zitherPlayEnergy = 0;
 
   function setActiveArtifact(id) {
     activeArtifactId = id;
+  }
+
+  function triggerZitherStrum(strength = 1.0) {
+    zitherPlayEnergy = Math.max(zitherPlayEnergy, strength);
   }
 
   function pick(clientX, clientY, camera) {
@@ -527,7 +683,7 @@ export function createTableArtifacts(sharedUniforms) {
     const entry = entries.find((e) => e.id === id);
     if (!entry) return null;
 
-    projVec.copy(entry.root.position).add(vec3(0, 0.12, 0)).project(camera);
+    projVec.copy(entry.root.position).add(vec3(0, entry.tooltipYOffset ?? 0.12, 0)).project(camera);
     return {
       id: entry.id,
       label: entry.label,
@@ -571,19 +727,23 @@ export function createTableArtifacts(sharedUniforms) {
       const { root, basePos, baseYaw, parts } = entry;
 
       if (entry.id === 'about') {
-        // Cuộn Thư: floats up toward viewer, tilts face-on, silk tie fades, and rollers physically unroll WIDE!
+        // Cuộn Thư: floats up toward viewer, silk tie slips off, and rollers spin & unroll seamlessly connected to the sheet!
         const lift = h * 0.022 + oEase * 0.135;
-        const spread = h * 0.018 + oEase * 0.072;
+        const spread = h * 0.016 + oEase * 0.072;
+        const rollerX = 0.056 + spread;
         root.position.set(
           lerp(basePos.x, TABLE_CENTER.x - 0.02, oEase * 0.55),
           basePos.y + lift + (h > 0.05 ? Math.sin(time * 3.1) * 0.004 * h : 0),
           lerp(basePos.z, TABLE_CENTER.z + 0.14, oEase * 0.55)
         );
         root.rotation.set(h * 0.14 + oEase * 0.62, lerp(baseYaw, 0.05, oEase), 0);
-        parts.leftRoller.position.x = -0.062 - spread;
-        parts.rightRoller.position.x = 0.062 + spread;
-        parts.sheetMesh.scale.x = 1 + spread * 14.5;
-        parts.ribbonMesh.scale.setScalar(Math.max(0.001, 1 - oEase * 2.2));
+        // Exact mathematical match: sheet spans seamlessly into both roller cores at every frame (zero detachment!)
+        parts.leftRoller.position.x = -rollerX;
+        parts.rightRoller.position.x = rollerX;
+        parts.leftRoller.rotation.z = spread * 46;
+        parts.rightRoller.rotation.z = -spread * 46;
+        parts.sheetMesh.scale.x = (rollerX * 2 + 0.008) / 0.115;
+        parts.ribbonMesh.scale.setScalar(Math.max(0.001, 1 - oEase * 2.6));
       } else if (entry.id === 'projects') {
         // Sách Cổ & Bút Nghiên: book lifts toward camera and its HINGED FRONT COVER flips open 148°!
         parts.bookPivot.position.set(
@@ -627,17 +787,23 @@ export function createTableArtifacts(sharedUniforms) {
           wisp.material.opacity = steamVis * 0.44;
         });
       } else if (entry.id === 'contact') {
-        // Phong Thư: floats up toward viewer, hinged triangular wax-sealed flap flips open 152°, letter slides out!
+        // Phong Thư (2-stage realistic physics):
+        // Stage 1: Envelope lifts and hinged wax-sealed flap flips wide open (164°).
+        // Stage 2: ONLY AFTER the flap clears the slot does the inner letter glide cleanly out along -Z!
         parts.envPivot.position.set(
           lerp(-0.012, 0.04, oEase),
           h * 0.016 + oEase * 0.12,
           lerp(0, 0.08, oEase)
         );
-        parts.envPivot.rotation.set(h * 0.12 + oEase * 0.58, lerp(-0.22, -0.02, oEase), 0);
-        // Flip triangular top flap backward around top crease (-X rotation opens upward/backward)
-        parts.flapPivot.rotation.x = -(h * 0.28 + oEase * 2.38);
-        // Inner cream letter rises from inside the envelope and slides gracefully out!
-        parts.letterCard.position.set(0, 0.0056 + oEase * 0.0072, -oEase * 0.062);
+        parts.envPivot.rotation.set(h * 0.12 + oEase * 0.54, lerp(-0.22, -0.02, oEase), 0);
+
+        const flapOpen = smoothstep(0.0, 0.48, oEase);
+        const letterSlide = smoothstep(0.42, 1.0, oEase);
+        parts.flapPivot.rotation.x = -(h * 0.26 * (1 - flapOpen) + flapOpen * 2.86);
+
+        parts.letterCard.visible = letterSlide > 0.01;
+        // Keeps the letter inside the exact hollow slot height (y = 0.0048) while gliding cleanly out of the -Z mouth!
+        parts.letterCard.position.set(0, 0.0048 + smoothstep(0.75, 1.0, letterSlide) * 0.002, 0.003 - letterSlide * 0.072);
 
         // Jade seal stamp hovers gently beside the envelope
         const press = Math.sin(time * 4.2) * 0.5 + 0.5;
@@ -647,9 +813,23 @@ export function createTableArtifacts(sharedUniforms) {
           0.014
         );
         parts.sealMesh.rotation.z = h * (1 - oEase) * 0.12 * Math.sin(time * 4.2);
+      } else if (entry.id === 'zither') {
+        // Đàn Nguyệt: gentle acoustic shimmer & golden concentric rings radiating forward from the moon soundbox!
+        zitherPlayEnergy *= Math.exp(-dt * 1.15);
+        entry.hoverUniform.value = Math.min(1.0, Math.max(h, zitherPlayEnergy * 0.85));
+        const vib = zitherPlayEnergy * 0.0025 * Math.sin(time * 26);
+        parts.bodyPivot.position.y = 0.135 + h * 0.008 + vib;
+        parts.bodyPivot.rotation.z = zitherPlayEnergy * 0.012 * Math.sin(time * 22);
+        parts.noteRings.forEach((ring, idx) => {
+          const cycle = (time * 0.8 + idx * 0.33) % 1;
+          const active = zitherPlayEnergy > 0.04 ? zitherPlayEnergy : h * 0.35;
+          ring.position.set(0, 0.02 + cycle * 0.06, 0.032 + cycle * 0.16);
+          ring.scale.setScalar(0.45 + cycle * 1.45);
+          ring.material.opacity = active * Math.sin(cycle * Math.PI) * 0.56;
+        });
       }
     }
   }
 
-  return { group, pick, update, setActiveArtifact, entries };
+  return { group, pick, update, setActiveArtifact, triggerZitherStrum, entries };
 }
