@@ -10,6 +10,8 @@ import { buildFlora } from './geometry/flora.js';
 import { TABLE_CENTER } from './fauna/tableArtifacts.js';
 import { createGardenInteraction } from './interaction/gardenInteraction.js';
 import { AmbientAudio } from './audio/AmbientAudio.js';
+import { verifyAuthorizedOrigin, renderUnauthorizedFallback } from './core/domainGuard.js';
+import { UI_TEXT, getSavedLang } from './portfolio/portfolioData.js';
 import { createPortfolioUI } from './portfolio/portfolioUI.js';
 
 const canvas = document.querySelector('canvas');
@@ -34,6 +36,11 @@ function updateBootProgress(pct, label) {
 requestAnimationFrame(() => requestAnimationFrame(boot));
 
 async function boot() {
+  if (!verifyAuthorizedOrigin()) {
+    renderUnauthorizedFallback();
+    return;
+  }
+
   const bootStartMs = performance.now();
 
   if (!glContext) {
@@ -51,7 +58,8 @@ async function boot() {
   }
 
   // Stage 1: Adaptive Quality & WebGL2 multi-pass pipeline
-  updateBootProgress(15, 'Khơi nước xanh ngọc & sương sớm Tràng An…');
+  const bootText = UI_TEXT[getSavedLang()] || UI_TEXT.vi;
+  updateBootProgress(15, bootText.bootStages[0]);
   await nextFrame();
   const quality = detectQualityProfile(glContext);
   const renderer = createGardenRenderer(canvas, glContext, quality);
@@ -63,19 +71,19 @@ async function boot() {
     return builderFn().mesh(material);
   }
 
-  updateBootProgress(36, 'Tạc núi đá vôi & vòm hang luồn…');
+  updateBootProgress(36, bootText.bootStages[1]);
   await nextFrame();
   const terrainMesh = buildSeeded(buildTerrain, 3574871723);
 
-  updateBootProgress(56, 'Dựng thủy đình gỗ lim & bàn đá…');
+  updateBootProgress(56, bootText.bootStages[2]);
   await nextFrame();
   const pavilionMesh = buildSeeded(buildPavilion, 3190526952);
 
-  updateBootProgress(74, 'Giong thuyền gỗ & phủ tán cổ thụ…');
+  updateBootProgress(74, bootText.bootStages[3]);
   await nextFrame();
   const treesMesh = buildSeeded(buildTrees, 3308471456);
 
-  updateBootProgress(90, 'Gọi gió núi & đàn chim trắng về đầm…');
+  updateBootProgress(90, bootText.bootStages[4]);
   await nextFrame();
   const floraMesh = buildSeeded(() => buildFlora(quality.grassCount), 2213129001);
   scene.add(terrainMesh, pavilionMesh, treesMesh, floraMesh);
@@ -142,11 +150,10 @@ async function boot() {
   const seasonTo = seasonFrom.clone();
   let seasonChangeTime = -10;
 
-  const SEASON_LABELS = ['Mùa Xuân', 'Mùa Hạ', 'Mùa Thu', 'Mùa Đông'];
   const WEATHER_PRESETS = [
-    { label: 'Quang đãng', rain: 0, wind: 0 },
-    { label: 'Mưa rào', rain: 0.72, wind: 0.42 },
-    { label: 'Mưa bão · Gió mạnh', rain: 1.0, wind: 1.0 },
+    { rain: 0, wind: 0 },
+    { rain: 0.72, wind: 0.42 },
+    { rain: 1.0, wind: 1.0 },
   ];
   let currentWeather = 0;
   const weatherFrom = new THREE.Vector4(0, 0, 0, 0);
@@ -183,7 +190,7 @@ async function boot() {
     audio.applyWeather();
     audio.pluck(next + 1, 0.051);
     ui.setActiveSeason(next);
-    showToast(SEASON_LABELS[next]);
+    showToast(ui.t().seasonsToast[next]);
   }
 
   function setWeather(index) {
@@ -196,7 +203,8 @@ async function boot() {
     uniforms.windTime.value = elapsed;
     audio.setWeather(preset.rain, preset.wind);
     ui.setWeatherLabel(next);
-    const label = currentSeason === 3 && next > 0 ? (next === 1 ? 'Tuyết rơi dày' : 'Bão tuyết · Gió mạnh') : preset.label;
+    const tr = ui.t();
+    const label = currentSeason === 3 && next > 0 ? tr.winterWeatherToasts[next] : tr.weatherToasts[next];
     showToast(label);
   }
 
@@ -216,7 +224,7 @@ async function boot() {
   function stopZither() {
     audio.stopZitherPiece();
     ui.setZitherState(null);
-    showToast('Đã dừng tiếng Đàn Nguyệt');
+    showToast(ui.t().zitherStopped);
   }
 
   function playRandomZither() {
@@ -231,7 +239,7 @@ async function boot() {
       () => ui.setZitherState(null),
       (title) => {
         ui.setZitherState(title);
-        showToast(`♪ Đàn Nguyệt · ${title}`);
+        showToast(`${ui.t().zitherPlayingPrefix}${title}`);
       }
     );
   }

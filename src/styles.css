@@ -469,6 +469,49 @@ canvas.rest {
   color: var(--gold-muted);
 }
 
+/* Editorial Hairline Language Toggle (VI / EN) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  height: 30px;
+  border: 1px solid rgba(247, 244, 236, 0.22);
+  border-radius: 2px;
+  background: rgba(11, 27, 33, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lang-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(247, 244, 236, 0.56);
+  cursor: pointer;
+  transition: color var(--dur-quick) ease;
+}
+
+.lang-btn:hover {
+  color: rgba(247, 244, 236, 0.92);
+}
+
+.lang-btn.active {
+  color: var(--gold-muted);
+}
+
+.lang-sep {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(247, 244, 236, 0.28);
+  user-select: none;
+}
+
 /* ==========================================================================
    3. Discreet Collapsible Guide Popover & Whisper-Quiet Scroll Cue
    ========================================================================== */
@@ -953,14 +996,76 @@ canvas.rest {
 /* Paginated stitched folio: ZERO scrollbar so the indigo spine always wraps 100% of the book height cleanly! */
 #portfolio-modal[data-theme='projects'] .modal-card {
   overflow: hidden;
-  padding: clamp(26px, 3.4vw, 38px) clamp(26px, 3.8vw, 44px) clamp(22px, 3vw, 32px) clamp(56px, 7vw, 76px);
+  max-height: min(92vh, 760px);
+  padding: clamp(18px, 2.2vw, 28px) clamp(22px, 3.2vw, 38px) clamp(16px, 2vw, 22px) clamp(50px, 6vw, 66px);
   background-color: #f3ecdc;
 }
 
-/* Subtle horizontal room shift on desktop when the right-side preview note slip unfolds */
-@media (min-width: 1120px) {
+#portfolio-modal[data-theme='projects'] .modal-ornament {
+  margin-bottom: 6px;
+}
+
+#portfolio-modal[data-theme='projects'] .modal-title {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 4px 0 4px;
+}
+
+#portfolio-modal[data-theme='projects'] .modal-sub {
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+
+#portfolio-modal[data-theme='projects'] .project-card {
+  padding: 11px 12px 10px;
+}
+
+#portfolio-modal[data-theme='projects'] .project-head h3 {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+#portfolio-modal[data-theme='projects'] .project-index {
+  font-size: 18px;
+}
+
+#portfolio-modal[data-theme='projects'] .project-tech {
+  margin: 3px 0 6px;
+  font-size: 10px;
+}
+
+#portfolio-modal[data-theme='projects'] .project-card p {
+  font-size: 13px;
+  line-height: 1.52;
+  margin: 0;
+}
+
+#portfolio-modal[data-theme='projects'] .project-cue {
+  margin-top: 6px;
+}
+
+#portfolio-modal[data-theme='projects'] .book-pager {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+/* Subtle horizontal room shift on desktop/laptop (>=920px) so the right-side preview note slip stays side-by-side without wrapping */
+@media (min-width: 920px) and (max-width: 1179px) {
+  #portfolio-modal[data-theme='projects'] .modal-stage {
+    width: min(636px, 100%);
+  }
   #portfolio-modal.open.note-open[data-theme='projects'] .modal-stage {
-    transform: perspective(1200px) rotateY(0deg) translate3d(-118px, 0, 0) scale(1);
+    transform: perspective(1200px) rotateY(0deg) translate3d(-130px, 0, 0) scale(1);
+    transition: transform 380ms var(--ease-enter);
+  }
+  .project-note-slip {
+    width: 268px;
+    padding: 18px 18px 15px 22px;
+  }
+}
+
+@media (min-width: 1180px) {
+  #portfolio-modal.open.note-open[data-theme='projects'] .modal-stage {
+    transform: perspective(1200px) rotateY(0deg) translate3d(-136px, 0, 0) scale(1);
     transition: transform 380ms var(--ease-enter);
   }
 }
@@ -1078,6 +1183,33 @@ canvas.rest {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid rgba(90, 62, 36, 0.22);
+}
+
+.book-archive-note {
+  margin-top: 10px;
+  padding: 16px 12px 12px;
+  border-bottom: 1px dashed rgba(90, 62, 36, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-style: italic;
+  font-size: 13px;
+  color: #6b5844;
+}
+
+.book-archive-note a {
+  width: fit-content;
+  font-style: normal;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #9e3121;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(158, 49, 33, 0.35);
+}
+
+.book-archive-note a:hover {
+  border-bottom-color: #9e3121;
 }
 
 .pager-btn {
@@ -1259,7 +1391,11 @@ canvas.rest {
   border-bottom-color: #9e3121;
 }
 
-@media (max-width: 1119px) {
+@media (max-width: 919px) {
+  #portfolio-modal[data-theme='projects'] {
+    align-items: flex-start;
+    overflow-y: auto;
+  }
   .project-note-slip {
     position: relative;
     top: 0;
@@ -1278,26 +1414,28 @@ canvas.rest {
 }
 
 /* ==========================================================================
-   Handcrafted Tea-Stained Paper Ledger for Trà Đạo (`skills` — zero AI pills!)
+   Handcrafted 3-Pillar Mineral Pigment Tea Ledger for Trà Đạo (`skills`)
+   Vermilion (Backend Core) · Deep Indigo (Frontend) · Jade Teal (Applied AI)
    ========================================================================== */
 #portfolio-modal[data-theme='skills'] .modal-stage {
-  width: min(820px, 100%);
+  width: min(940px, 100%);
 }
 
 #portfolio-modal[data-theme='skills'] .modal-card {
   position: relative;
   overflow: hidden;
-  color: #281e16;
-  padding: clamp(28px, 3.6vw, 42px) clamp(26px, 4vw, 46px);
-  background-color: #ede2cc;
+  max-height: min(92vh, 780px);
+  color: #241b14;
+  padding: clamp(20px, 2.6vw, 30px) clamp(22px, 3vw, 36px);
+  background-color: #f3ecdd;
   background-image:
-    radial-gradient(ellipse at 18% 12%, rgba(255, 250, 238, 0.72) 0%, transparent 55%),
-    radial-gradient(circle at 88% 84%, rgba(162, 114, 56, 0.16) 0%, rgba(162, 114, 56, 0.04) 24%, transparent 46%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.065'/%3E%3C/svg%3E");
+    radial-gradient(ellipse at 14% 10%, rgba(255, 253, 246, 0.85) 0%, transparent 52%),
+    radial-gradient(circle at 90% 88%, rgba(162, 114, 56, 0.14) 0%, rgba(162, 114, 56, 0.03) 26%, transparent 48%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E");
   box-shadow:
-    inset 0 0 0 1px rgba(124, 72, 38, 0.34),
-    inset 0 0 0 8px rgba(237, 226, 204, 0.62),
-    inset 0 0 0 9px rgba(124, 72, 38, 0.18),
+    inset 0 0 0 1px rgba(124, 72, 38, 0.3),
+    inset 0 0 0 7px rgba(243, 236, 221, 0.68),
+    inset 0 0 0 8px rgba(124, 72, 38, 0.14),
     0 28px 72px rgba(4, 12, 16, 0.6);
 }
 
@@ -1307,13 +1445,11 @@ canvas.rest {
   position: absolute;
   right: -28px;
   bottom: -34px;
-  width: 158px;
-  height: 158px;
+  width: 146px;
+  height: 146px;
   border-radius: 50%;
-  border: 3px solid rgba(145, 92, 42, 0.1);
-  box-shadow:
-    inset 0 0 14px rgba(145, 92, 42, 0.08),
-    0 0 8px rgba(145, 92, 42, 0.05);
+  border: 3px solid rgba(145, 92, 42, 0.09);
+  box-shadow: inset 0 0 12px rgba(145, 92, 42, 0.07);
   pointer-events: none;
 }
 
@@ -1326,16 +1462,20 @@ canvas.rest {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 20px;
-  padding-right: 26px;
+  gap: 16px;
+  padding-right: 28px;
 }
 
 .tea-emblem {
-  width: 78px;
+  width: 66px;
   height: auto;
   flex-shrink: 0;
-  margin-top: 8px;
-  opacity: 0.86;
+  margin-top: 2px;
+  opacity: 0.85;
+}
+
+#portfolio-modal[data-theme='skills'] .modal-ornament {
+  margin-bottom: 6px;
 }
 
 #portfolio-modal[data-theme='skills'] .modal-tag {
@@ -1343,68 +1483,112 @@ canvas.rest {
 }
 
 #portfolio-modal[data-theme='skills'] .modal-title {
+  font-size: clamp(24px, 3vw, 32px);
   color: #21160e;
+  margin: 2px 0 4px;
 }
 
 #portfolio-modal[data-theme='skills'] .modal-sub {
-  color: #65523e;
-  margin-bottom: 20px;
+  color: #62503e;
+  font-size: 13px;
+  margin: 0 0 14px;
 }
 
-/* 3-column Tea-Course Editorial Ledger (Zero bordered tag pills!) */
+/* 3-Pillar Mineral Pigment Cards — instant HR scannability with authentic Vietnamese pigment accents */
 .tea-ledger {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border-top: 1px solid rgba(114, 72, 38, 0.28);
-  border-bottom: 1px solid rgba(114, 72, 38, 0.24);
+  gap: 12px;
 }
 
 .tea-column {
-  padding: 18px 20px 18px 0;
-  border-right: 1px solid rgba(114, 72, 38, 0.18);
+  --pillar-ink: #9e3121;
+  --pillar-tint: rgba(158, 49, 33, 0.055);
+  --pillar-border: rgba(158, 49, 33, 0.22);
+  padding: 13px 14px 12px;
+  border-radius: 2px;
+  background: var(--pillar-tint);
+  border: 1px solid var(--pillar-border);
+  border-top: 3px solid var(--pillar-ink);
+  display: flex;
+  flex-direction: column;
 }
 
-.tea-column:not(:first-child) {
-  padding-left: 22px;
+.tea-accent-crimson {
+  --pillar-ink: #9e3121;
+  --pillar-tint: rgba(158, 49, 33, 0.06);
+  --pillar-border: rgba(158, 49, 33, 0.24);
 }
 
-.tea-column:last-child {
-  padding-right: 0;
-  border-right: 0;
+.tea-accent-indigo {
+  --pillar-ink: #234768;
+  --pillar-tint: rgba(35, 71, 104, 0.055);
+  --pillar-border: rgba(35, 71, 104, 0.22);
+}
+
+.tea-accent-jade {
+  --pillar-ink: #1f6356;
+  --pillar-tint: rgba(31, 99, 86, 0.055);
+  --pillar-border: rgba(31, 99, 86, 0.22);
 }
 
 .tea-course-head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 5px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.tea-course-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tea-pillar-ico {
+  width: 15px;
+  height: 15px;
+  color: var(--pillar-ink);
+  flex-shrink: 0;
 }
 
 .tea-numeral {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-style: italic;
-  font-size: 20px;
-  font-weight: 600;
-  color: #9b3a22;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--pillar-ink);
   line-height: 1;
 }
 
 .tea-stage {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
+  font-size: 9px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #7c6248;
+  color: #6a5846;
+}
+
+.tea-core-stamp {
+  padding: 2px 6px;
+  border: 1px solid rgba(158, 49, 33, 0.5);
+  border-radius: 2px;
+  background: rgba(158, 49, 33, 0.1);
+  color: #8f291a;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
 }
 
 .tea-group-title {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.24;
-  color: #221710;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1d1510;
 }
 
 .tea-list {
@@ -1416,39 +1600,103 @@ canvas.rest {
 }
 
 .tea-list li {
-  position: relative;
-  padding: 7px 0 7px 14px;
-  border-top: 1px dashed rgba(114, 72, 38, 0.18);
-  font-family: 'Noto Serif', Georgia, serif;
-  font-size: 13.5px;
-  line-height: 1.42;
-  color: #35281e;
-  transition: color var(--dur-quick) ease, padding-left var(--dur-quick) var(--ease-enter);
-}
-
-.tea-list li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #a86c32;
-  transform: translateY(-50%);
-  opacity: 0.65;
-  transition: background var(--dur-quick) ease, transform var(--dur-quick) var(--ease-enter), opacity var(--dur-quick) ease;
+  padding: 7px 2px;
+  border-top: 1px dashed rgba(90, 62, 36, 0.2);
+  transition: background var(--dur-quick) ease, padding-left var(--dur-quick) var(--ease-enter);
 }
 
 .tea-list li:hover {
-  color: #8f351d;
-  padding-left: 18px;
+  background: rgba(255, 253, 247, 0.55);
+  padding-left: 5px;
 }
 
-.tea-list li:hover::before {
-  background: #a33320;
-  opacity: 1;
-  transform: translateY(-50%) scale(1.25);
+.tea-skill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tea-skill-name {
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: 12.2px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #211812;
+}
+
+.tea-skill-detail {
+  margin-top: 2px;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: 10.6px;
+  line-height: 1.38;
+  color: #665545;
+}
+
+/* Crisp 5-dot ink craft proficiency dots in each pillar's mineral pigment */
+.tea-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.tea-level i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--pillar-ink);
+  opacity: 0.26;
+}
+
+.tea-level i.on {
+  background: var(--pillar-ink);
+  opacity: 0.92;
+}
+
+/* Compact Engineering Toolbelt Strip */
+.tea-toolbelt {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-top: 1px solid rgba(114, 72, 38, 0.2);
+  border-bottom: 1px solid rgba(114, 72, 38, 0.2);
+  background: rgba(255, 252, 245, 0.45);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.tea-toolbelt-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7c5c3e;
+  flex-shrink: 0;
+}
+
+.tea-toolbelt-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.tea-tool-chip {
+  position: relative;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  font-size: 11.2px;
+  font-weight: 500;
+  color: #382b21;
+}
+
+.tea-tool-chip:not(:last-child)::after {
+  content: '·';
+  margin-left: 12px;
+  color: rgba(114, 72, 38, 0.42);
 }
 
 .tea-signoff {
@@ -1456,66 +1704,82 @@ canvas.rest {
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-top: 18px;
+  margin-top: 11px;
 }
 
 /* Hand-carved circular terracotta pottery chop seal */
 .tea-pottery-seal {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1.8px solid #9b3521;
   color: #9b3521;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   transform: rotate(-5deg);
   box-shadow: inset 0 0 0 1px rgba(155, 53, 33, 0.22);
 }
 
-@media (max-width: 780px) {
+@media (max-width: 860px) {
+  #portfolio-modal[data-theme='skills'] .modal-card {
+    overflow-y: auto;
+  }
   .tea-emblem {
     display: none;
   }
   .tea-ledger {
     grid-template-columns: 1fr;
   }
-  .tea-column,
-  .tea-column:not(:first-child) {
-    padding: 16px 0;
-    border-right: 0;
-    border-bottom: 1px solid rgba(114, 72, 38, 0.18);
-  }
-  .tea-column:last-child {
-    border-bottom: 0;
-  }
 }
 
 /* Sculpted Vermilion Wax Seal Crest shown ONLY for Phong Thư (`contact`) */
 .wax-crest {
   display: none;
-  width: 46px;
-  height: 46px;
-  margin: 0 auto 14px;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 8px;
   border-radius: 50%;
   place-items: center;
   background: radial-gradient(circle at 36% 32%, #cf4332 0%, #9b2619 72%, #6d180e 100%);
   box-shadow:
-    inset 0 0 0 4px rgba(255, 220, 195, 0.18),
-    0 4px 14px rgba(125, 26, 16, 0.42);
+    inset 0 0 0 3px rgba(255, 220, 195, 0.18),
+    0 4px 12px rgba(125, 26, 16, 0.42);
   color: #f7dfc8;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
+#portfolio-modal[data-theme='contact'] .modal-card {
+  padding: clamp(18px, 2.5vw, 28px) clamp(24px, 3.8vw, 44px);
+}
+
 #portfolio-modal[data-theme='contact'] .wax-crest {
   display: grid;
+}
+
+#portfolio-modal[data-theme='contact'] .modal-ornament {
+  margin-bottom: 6px;
+}
+
+#portfolio-modal[data-theme='contact'] .modal-title {
+  margin-bottom: 4px;
+}
+
+#portfolio-modal[data-theme='contact'] .modal-sub {
+  margin-bottom: 12px;
+}
+
+#portfolio-modal[data-theme='contact'] .modal-p {
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 #portfolio-modal[data-theme='contact'] .modal-tag,
@@ -1802,7 +2066,7 @@ canvas.rest {
 
 .contact-links {
   display: grid;
-  margin-top: 18px;
+  margin-top: 10px;
   border-top: 1px solid rgba(90, 62, 36, 0.22);
 }
 
@@ -1810,8 +2074,9 @@ canvas.rest {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 52px;
-  padding: 12px 4px;
+  gap: 12px;
+  min-height: 36px;
+  padding: 6px 4px;
   border-bottom: 1px dashed rgba(90, 62, 36, 0.28);
   text-decoration: none;
   color: #231a14;
@@ -1830,17 +2095,51 @@ canvas.rest {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #776552;
+  flex-shrink: 0;
 }
 
 .contact-item strong {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
+  text-align: right;
+}
+
+.contact-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.btn-copy-email {
+  padding: 7px 16px;
+  border: 1px solid rgba(158, 49, 33, 0.42);
+  border-radius: 2px;
+  background: rgba(158, 49, 33, 0.06);
+  color: #7d2518;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--dur-quick) ease, color var(--dur-quick) ease, border-color var(--dur-quick) ease;
+}
+
+.btn-copy-email:hover {
+  background: rgba(158, 49, 33, 0.14);
+  border-color: #9e3121;
+}
+
+.btn-copy-email.copied {
+  background: rgba(47, 86, 80, 0.12);
+  border-color: rgba(47, 86, 80, 0.55);
+  color: #21453f;
 }
 
 .modal-credit {
-  margin: 22px 0 0;
+  margin: 10px 0 0;
   font-style: italic;
-  font-size: 12px;
+  font-size: 11.5px;
   text-align: center;
   color: #786755;
 }

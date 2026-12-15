@@ -340,22 +340,54 @@ function buildTeaSetArtifact(material) {
   const lidMesh = lidB.mesh(material);
   potPivot.add(potMesh, lidMesh);
 
-  // Translucent amber pouring tea stream (appears smoothly when teapot tilts to pour on click!)
-  const pourGeo = new THREE.CylinderGeometry(0.0028, 0.0045, 0.09, 8);
+  // Dynamic parabolic amber tea stream (rebuilt smoothly each frame from exact live spout tip -> teacup surface!)
+  const STREAM_SEGS = 12;
+  const STREAM_SIDES = 6;
+  const streamVertCount = (STREAM_SEGS + 1) * STREAM_SIDES;
+  const streamPositions = new Float32Array(streamVertCount * 3);
+  const streamIndices = [];
+  for (let i = 0; i < STREAM_SEGS; i++) {
+    for (let j = 0; j < STREAM_SIDES; j++) {
+      const nj = (j + 1) % STREAM_SIDES;
+      const a = i * STREAM_SIDES + j;
+      const b = i * STREAM_SIDES + nj;
+      const c = (i + 1) * STREAM_SIDES + nj;
+      const d = (i + 1) * STREAM_SIDES + j;
+      streamIndices.push(a, b, c, a, c, d);
+    }
+  }
+  const pourGeo = new THREE.BufferGeometry();
+  pourGeo.setAttribute('position', new THREE.BufferAttribute(streamPositions, 3));
+  pourGeo.setIndex(streamIndices);
   const pourMat = new THREE.MeshBasicMaterial({
-    color: 0xd99e36,
+    color: 0xd8962e,
     transparent: true,
     opacity: 0,
     depthWrite: false,
+    side: THREE.DoubleSide,
   });
   const teaStream = new THREE.Mesh(pourGeo, pourMat);
-  teaStream.position.set(0.054, 0.068, 0.036);
-  teaStream.rotation.z = 0.24;
+  teaStream.frustumCulled = false;
   teaStream.layers.set(2);
 
-  // 4 curling translucent steam wisps
+  // Delicate expanding amber ripple ring on the teacup surface where the tea stream lands
+  const cupRipple = new THREE.Mesh(
+    new THREE.RingGeometry(0.004, 0.011, 16),
+    new THREE.MeshBasicMaterial({
+      color: 0xe6b44c,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  cupRipple.rotation.x = -Math.PI / 2;
+  cupRipple.position.set(0.054, 0.0385, 0.036);
+  cupRipple.layers.set(2);
+
+  // 4 curling translucent steam wisps rising genuinely from the hot teacup
   const steamWisps = [];
-  const steamGeo = new THREE.SphereGeometry(0.015, 8, 6);
+  const steamGeo = new THREE.SphereGeometry(0.013, 8, 6);
   for (let i = 0; i < 4; i++) {
     const sm = new THREE.Mesh(
       steamGeo,
@@ -371,8 +403,8 @@ function buildTeaSetArtifact(material) {
     steamWisps.push(sm);
   }
 
-  root.add(trayMesh, potPivot, teaStream);
-  return { root, parts: { potPivot, lidMesh, teaStream, steamWisps } };
+  root.add(trayMesh, potPivot, teaStream, cupRipple);
+  return { root, parts: { potPivot, lidMesh, teaStream, cupRipple, steamWisps, streamSegs: STREAM_SEGS, streamSides: STREAM_SIDES } };
 }
 
 /**
@@ -763,28 +795,100 @@ export function createTableArtifacts(sharedUniforms) {
         parts.brushMesh.rotation.x = -h * 0.85 + Math.sin(time * 4.1) * 0.1 * h;
         parts.brushMesh.rotation.z = h * 0.24;
       } else if (entry.id === 'skills') {
-        // Bộ Trà Đạo: teapot lifts in a pouring arc, tilts 38°, lid bobs, amber tea stream & steam flow!
-        parts.potPivot.position.set(
-          lerp(-0.016, 0.006, oEase),
-          0.047 + h * 0.02 + oEase * 0.072,
-          lerp(-0.01, 0.012, oEase)
-        );
-        parts.potPivot.rotation.z = -(h * 0.2 + oEase * 0.52 + 0.04 * Math.sin(time * 3.2) * h);
-        parts.lidMesh.position.y = h * (0.007 + 0.004 * Math.abs(Math.sin(time * 7.5)));
-        parts.lidMesh.rotation.z = h * 0.08 * Math.sin(time * 7.5);
-        parts.teaStream.material.opacity = smoothstep(0.35, 0.92, oEase) * 0.72;
-        parts.teaStream.scale.y = 0.5 + oEase * 0.65;
+        // Bộ Trà Đạo (physically exact pouring arc):
+        // Stage 1 (0..0.45): Teapot lifts gracefully and glides so its spout aligns directly over the front teacup.
+        // Stage 2 (0.28..1.0): Teapot tilts 36°, and a curved ballistic amber tea stream emerges from the EXACT live spout tip into the cup center!
+        const liftEase = smoothstep(0.0, 0.55, oEase);
+        const tiltEase = smoothstep(0.18, 0.92, oEase);
+        const pourFlow = smoothstep(0.36, 0.82, oEase);
 
+        // Position teapot so that when tilted -0.62 rad around Z, local spout tip (0.076, 0.030, 0.026) lands right above teacup (0.054, 0.036, 0.036)!
+        const potX = lerp(-0.016, -0.028, liftEase);
+        const potY = 0.047 + h * 0.014 * (1 - liftEase) + liftEase * 0.075;
+        const potZ = lerp(-0.01, 0.01, liftEase);
+        const tiltZ = -(h * 0.12 * (1 - liftEase) + tiltEase * 0.62 + 0.025 * Math.sin(time * 3.0) * h * (1 - liftEase));
+
+        parts.potPivot.position.set(potX, potY, potZ);
+        parts.potPivot.rotation.z = tiltZ;
+
+        // Lid simmers gently on hover, then sits firmly seated while pouring so it never floats off!
+        const simmer = h * (1 - liftEase);
+        parts.lidMesh.position.y = simmer * (0.005 + 0.003 * Math.abs(Math.sin(time * 7.5)));
+        parts.lidMesh.rotation.z = simmer * 0.06 * Math.sin(time * 7.5);
+
+        // Compute EXACT live spout tip in tray space from local (0.076, 0.030, 0.026) rotated by tiltZ
+        const cosZ = Math.cos(tiltZ);
+        const sinZ = Math.sin(tiltZ);
+        const sx = potX + (0.076 * cosZ - 0.030 * sinZ);
+        const sy = potY + (0.076 * sinZ + 0.030 * cosZ);
+        const sz = potZ + 0.026;
+
+        // Exact teacup liquid center
+        const ex = 0.054;
+        const ey = 0.0355;
+        const ez = 0.036;
+
+        // Quadratic Bezier control point extending slightly outward along the tilted spout axis before gravity bends it down
+        const cx = sx + (ex - sx) * 0.65 + 0.006;
+        const cy = sy - (sy - ey) * 0.14;
+        const cz = (sz + ez) * 0.5;
+
+        const posAttr = parts.teaStream.geometry.attributes.position;
+        const arr = posAttr.array;
+        const segs = parts.streamSegs;
+        const sides = parts.streamSides;
+
+        if (pourFlow > 0.01) {
+          for (let i = 0; i <= segs; i++) {
+            const u = (i / segs) * pourFlow;
+            const omt = 1 - u;
+            // Point on parabolic gravity arc
+            const px = omt * omt * sx + 2 * omt * u * cx + u * u * ex;
+            const py = omt * omt * sy + 2 * omt * u * cy + u * u * ey;
+            const pz = omt * omt * sz + 2 * omt * u * cz + u * u * ez;
+            // Subtle organic stream shimmer & natural thinning as velocity accelerates downward
+            const flutter = Math.sin(time * 24 - u * 10) * 0.00045 * u;
+            const rad = lerp(0.0034, 0.0023, u) * (0.85 + 0.15 * Math.sin(time * 18 - u * 7));
+
+            for (let j = 0; j < sides; j++) {
+              const a = (j / sides) * TAU;
+              const idx = (i * sides + j) * 3;
+              arr[idx] = px + Math.cos(a) * rad + flutter;
+              arr[idx + 1] = py;
+              arr[idx + 2] = pz + Math.sin(a) * rad;
+            }
+          }
+          posAttr.needsUpdate = true;
+          parts.teaStream.visible = true;
+          parts.teaStream.material.opacity = smoothstep(0.02, 0.35, pourFlow) * 0.84;
+        } else {
+          parts.teaStream.visible = false;
+          parts.teaStream.material.opacity = 0;
+        }
+
+        // Expanding amber surface ripple inside the teacup once the poured stream reaches the surface
+        const hitCup = smoothstep(0.78, 1.0, pourFlow);
+        if (hitCup > 0.01) {
+          const rCycle = (time * 2.2) % 1;
+          parts.cupRipple.visible = true;
+          parts.cupRipple.scale.setScalar(0.35 + rCycle * 1.15);
+          parts.cupRipple.material.opacity = hitCup * Math.sin(rCycle * Math.PI) * 0.72;
+        } else {
+          parts.cupRipple.visible = false;
+          parts.cupRipple.material.opacity = 0;
+        }
+
+        // Gentle steam wisps rising directly from the hot front teacup (0.054, 0.040, 0.036)
         parts.steamWisps.forEach((wisp, idx) => {
-          const cycle = (time * (0.65 + oEase * 0.35) + idx * 0.25) % 1;
-          const steamVis = (0.14 + h * 0.45 + oEase * 0.45) * Math.sin(cycle * Math.PI);
+          const cycle = (time * (0.62 + oEase * 0.35) + idx * 0.25) % 1;
+          const steamVis = (0.14 + h * 0.42 + hitCup * 0.45) * Math.sin(cycle * Math.PI);
           wisp.position.set(
-            0.042 + Math.sin(time * 2.4 + idx * 1.8) * 0.015,
-            0.045 + cycle * (0.11 + oEase * 0.06),
-            0.032 + Math.cos(time * 2.1 + idx) * 0.013
+            ex + Math.sin(time * 2.4 + idx * 1.8) * 0.012,
+            0.042 + cycle * (0.095 + hitCup * 0.05),
+            ez + Math.cos(time * 2.1 + idx) * 0.01
           );
-          wisp.scale.setScalar(0.55 + cycle * (1.1 + oEase * 0.5));
-          wisp.material.opacity = steamVis * 0.44;
+          wisp.scale.setScalar(0.5 + cycle * (0.95 + hitCup * 0.45));
+          wisp.material.opacity = steamVis * 0.42;
         });
       } else if (entry.id === 'contact') {
         // Phong Thư (2-stage realistic physics):

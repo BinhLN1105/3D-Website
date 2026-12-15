@@ -1,8 +1,8 @@
 {
-  "name": "thuy-dinh-ho-tam",
+  "name": "trangan-portfolio-3d",
   "version": "1.0.0",
   "private": true,
-  "description": "Thủy Đình Hồ Tâm — Khu vườn đảo hồ 3D tương tác bằng Three.js & WebGL2 (by BinhLN1105)",
+  "description": "Tràng An · Lưu Nhật Bình (BinhLN1105) — Interactive 3D WebGL2 Portfolio",
   "type": "module",
   "scripts": {
     "dev": "vite",

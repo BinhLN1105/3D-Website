@@ -1,40 +1,67 @@
-import { PORTFOLIO_SECTIONS } from './portfolioData.js';
+import { PORTFOLIO_SECTIONS_BY_LANG, UI_TEXT, getSavedLang, saveLang } from './portfolioData.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const PROJECTS_PER_PAGE = 2;
 
 /** Handcrafted ink-wash SVG miniature schematics rendered inside the fold-out project preview note slip. */
 function renderNoteDiagram(kind) {
-  if (kind === 'halong') {
+  if (kind === 'cinema') {
     return `
       <svg class="note-sketch" viewBox="0 0 220 82" fill="none" aria-hidden="true">
-        <path d="M16 62 C26 42, 34 22, 48 18 C62 15, 70 40, 78 62" stroke="#2f4d4f" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M84 62 C92 36, 104 16, 118 22 C130 28, 136 46, 144 62" stroke="#24383b" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M150 62 C156 44, 166 26, 178 28 C188 30, 194 48, 200 62" stroke="#476664" stroke-width="1.3" stroke-linecap="round"/>
-        <path d="M108 60 L108 32 C122 36, 128 46, 124 58 Z" fill="rgba(168,56,36,0.16)" stroke="#9e3121" stroke-width="1.2"/>
-        <path d="M12 64 Q110 60 208 64" stroke="#627d7b" stroke-width="1"/>
-        <ellipse cx="114" cy="72" rx="36" ry="3.5" stroke="#627d7b" stroke-width="0.9" stroke-dasharray="3 3"/>
+        <path d="M36 22 Q110 10 184 22" stroke="#2b3d4a" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="44" y="34" width="18" height="12" rx="2" stroke="#6c5a46" stroke-width="1.1"/>
+        <rect x="70" y="34" width="18" height="12" rx="2" stroke="#6c5a46" stroke-width="1.1"/>
+        <rect x="101" y="34" width="18" height="12" rx="2" fill="rgba(168,56,36,0.16)" stroke="#9e3121" stroke-width="1.3"/>
+        <rect x="132" y="34" width="18" height="12" rx="2" fill="rgba(168,56,36,0.16)" stroke="#9e3121" stroke-width="1.3"/>
+        <rect x="158" y="34" width="18" height="12" rx="2" stroke="#6c5a46" stroke-width="1.1"/>
+        <rect x="58" y="54" width="104" height="16" rx="2" stroke="#2f5650" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="80" cy="62" r="2.2" fill="#9e3121"/>
+        <path d="M90 62 H148" stroke="#6c5a46" stroke-width="1.1" stroke-linecap="round"/>
       </svg>`;
   }
-  if (kind === 'shader') {
+  if (kind === 'ev') {
     return `
       <svg class="note-sketch" viewBox="0 0 220 82" fill="none" aria-hidden="true">
-        <rect x="18" y="16" width="44" height="22" rx="2" stroke="#2b3d4a" stroke-width="1.2"/>
-        <rect x="88" y="16" width="44" height="22" rx="2" stroke="#9e3121" stroke-width="1.3" fill="rgba(168,56,36,0.08)"/>
-        <rect x="158" y="16" width="44" height="22" rx="2" stroke="#2b3d4a" stroke-width="1.2"/>
-        <path d="M62 27 H88 M132 27 H158" stroke="#6c5a46" stroke-width="1.1" stroke-dasharray="3 2"/>
-        <path d="M24 62 Q65 44 110 56 T196 52" stroke="#2f5650" stroke-width="1.4" stroke-linecap="round"/>
-        <circle cx="110" cy="56" r="3" fill="#9e3121"/>
+        <rect x="18" y="28" width="42" height="24" rx="2" stroke="#2b3d4a" stroke-width="1.2"/>
+        <rect x="89" y="14" width="42" height="20" rx="2" fill="rgba(168,56,36,0.1)" stroke="#9e3121" stroke-width="1.3"/>
+        <rect x="89" y="48" width="42" height="20" rx="2" stroke="#2f5650" stroke-width="1.2"/>
+        <rect x="160" y="28" width="42" height="24" rx="2" stroke="#2b3d4a" stroke-width="1.2"/>
+        <path d="M60 40 L89 24 M60 40 L89 58 M131 24 L160 40 M131 58 L160 40" stroke="#6c5a46" stroke-width="1.1" stroke-dasharray="3 2"/>
+        <path d="M111 19 L106 25 H111 L109 30 L115 23 H110 Z" fill="#9e3121"/>
       </svg>`;
   }
-  if (kind === 'system') {
+  if (kind === 'docai') {
     return `
       <svg class="note-sketch" viewBox="0 0 220 82" fill="none" aria-hidden="true">
-        <circle cx="46" cy="41" r="16" stroke="#2b3d4a" stroke-width="1.3"/>
-        <circle cx="110" cy="41" r="20" stroke="#9e3121" stroke-width="1.3" fill="rgba(168,56,36,0.07)"/>
-        <circle cx="174" cy="41" r="16" stroke="#2f5650" stroke-width="1.3"/>
-        <path d="M62 41 H90 M130 41 H158" stroke="#6c5a46" stroke-width="1.2"/>
-        <path d="M102 41 L108 47 L119 34" stroke="#9e3121" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="46" cy="24" r="9" stroke="#2b3d4a" stroke-width="1.25"/>
+        <circle cx="28" cy="56" r="7.5" stroke="#2f5650" stroke-width="1.2"/>
+        <circle cx="64" cy="56" r="7.5" stroke="#2f5650" stroke-width="1.2"/>
+        <path d="M41 32 L32 49 M51 32 L60 49" stroke="#6c5a46" stroke-width="1.1"/>
+        <path d="M84 41 H116" stroke="#9e3121" stroke-width="1.25" stroke-dasharray="3 2"/>
+        <path d="M112 37 L117 41 L112 45" stroke="#9e3121" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="128" y="16" width="68" height="50" rx="2" fill="rgba(168,56,36,0.06)" stroke="#2b3d4a" stroke-width="1.25"/>
+        <path d="M140 28 H184 M140 38 H176 M140 48 H182 M140 58 H164" stroke="#6c5a46" stroke-width="1.15" stroke-linecap="round"/>
+      </svg>`;
+  }
+  if (kind === 'traffic') {
+    return `
+      <svg class="note-sketch" viewBox="0 0 220 82" fill="none" aria-hidden="true">
+        <path d="M22 66 L74 18 M198 66 L146 18" stroke="#2b3d4a" stroke-width="1.35" stroke-linecap="round"/>
+        <path d="M110 20 V30 M110 38 V50 M110 58 V68" stroke="#6c5a46" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <rect x="78" y="30" width="64" height="28" rx="2" fill="rgba(168,56,36,0.09)" stroke="#9e3121" stroke-width="1.3"/>
+        <path d="M74 36 V26 H84 M146 36 V26 H136 M74 52 V62 H84 M146 52 V62 H136" stroke="#9e3121" stroke-width="1.25"/>
+        <circle cx="110" cy="44" r="4" stroke="#2f5650" stroke-width="1.25"/>
+      </svg>`;
+  }
+  if (kind === 'health') {
+    return `
+      <svg class="note-sketch" viewBox="0 0 220 82" fill="none" aria-hidden="true">
+        <path d="M24 62 H196" stroke="#857158" stroke-width="1"/>
+        <path d="M32 56 L66 48 L100 50 L134 34 L168 24 L190 18" stroke="#2f5650" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="66" cy="48" r="2.6" fill="#6c5a46"/>
+        <circle cx="134" cy="34" r="2.8" fill="#2f5650"/>
+        <circle cx="190" cy="18" r="3.4" fill="#9e3121"/>
+        <path d="M166 46 C174 36, 188 38, 184 52 C178 54, 170 52, 166 46 Z" fill="rgba(47,86,80,0.14)" stroke="#2f5650" stroke-width="1.15"/>
       </svg>`;
   }
   return `
@@ -49,10 +76,11 @@ function renderNoteDiagram(kind) {
 }
 
 /**
- * Manages the Portfolio UI layer:
+ * Manages the Bilingual (VI / EN) Portfolio UI layer:
  * - Ink-wash preloader & WebGL2 fallback
+ * - Instant VI / EN language switcher persisted in localStorage
  * - Whisper-quiet scroll cue & collapsible `?` guide popover
- * - Inside-pavilion 3D artifact hover tooltip & index bar (with Đàn Tranh button)
+ * - Inside-pavilion 3D artifact hover tooltip & index bar (with Moon Lute button)
  * - Paginated 3D flip-page Projects Book with right-side hover preview Note Slip
  * - Smart GPU Pause callbacks (`onPauseChange`)
  */
@@ -69,16 +97,20 @@ export function createPortfolioUI({
   onPageFlipAudio,
   onPlayZither,
   onStopZither,
+  onLanguageChange,
 }) {
   const preloader = document.querySelector('#preloader');
+  const preloaderSub = document.querySelector('.preloader-sub');
   const preloaderFill = document.querySelector('#preloader-fill');
   const preloaderPct = document.querySelector('#preloader-pct');
   const preloaderStage = document.querySelector('#preloader-stage');
+  const noticeEl = document.querySelector('#notice');
   const scrollCue = document.querySelector('#scroll-cue');
   const guideBtn = document.querySelector('#btn-guide');
   const guideCloseBtn = document.querySelector('#btn-guide-close');
   const guidePopover = document.querySelector('#guide-popover');
   const tableBar = document.querySelector('#table-bar');
+  const tableCaption = tableBar?.querySelector('.table-caption');
   const tooltip = document.querySelector('#artifact-tooltip');
   const modal = document.querySelector('#portfolio-modal');
   const modalStage = modal?.querySelector('.modal-stage');
@@ -88,11 +120,14 @@ export function createPortfolioUI({
   const hudAudioBtn = document.querySelector('#btn-audio');
   const hudWeatherBtn = document.querySelector('#btn-weather');
   const hudEnterBtn = document.querySelector('#btn-enter');
+  const exitTableBtn = document.querySelector('#btn-exit-table');
   const zitherBtn = document.querySelector('#btn-zither');
   const zitherStopBtn = document.querySelector('#btn-zither-stop');
   const seasonBtns = [...document.querySelectorAll('[data-season]')];
   const tableBtns = [...document.querySelectorAll('[data-artifact]')];
+  const langBtns = [...document.querySelectorAll('[data-lang]')];
 
+  let currentLang = getSavedLang();
   let openSectionId = null;
   let guideOpen = false;
   let projectPage = 0;
@@ -101,13 +136,120 @@ export function createPortfolioUI({
   let flipCleanupTimer = null;
   let isFlipping = false;
 
+  // Remember dynamic HUD states so live language toggle updates every label accurately
+  let lastWeatherIdx = 0;
+  let lastAudioEnabled = false;
+  let lastZitherTitle = null;
+  let lastScrollProgress = 0;
+
+  const t = () => UI_TEXT[currentLang] || UI_TEXT.vi;
+  const sections = () => PORTFOLIO_SECTIONS_BY_LANG[currentLang] || PORTFOLIO_SECTIONS_BY_LANG.vi;
+
+  function applyStaticTranslations() {
+    const tr = t();
+    document.documentElement.lang = currentLang;
+    document.title = tr.pageTitle;
+
+    if (preloader) preloader.setAttribute('aria-label', tr.preloaderAria);
+    if (preloaderSub) preloaderSub.textContent = tr.preloaderSub;
+    if (noticeEl) noticeEl.textContent = tr.noticeWebgl;
+
+    // Language toggle buttons
+    langBtns.forEach((btn) => {
+      const active = btn.dataset.lang === currentLang;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    // Season buttons
+    seasonBtns.forEach((btn, i) => {
+      if (tr.seasonsShort[i]) btn.textContent = tr.seasonsShort[i];
+    });
+
+    // Scroll cue
+    const cueSpan = scrollCue?.querySelector('span');
+    if (cueSpan) cueSpan.textContent = tr.scrollCue;
+
+    // Guide popover
+    if (guidePopover) {
+      const eyebrow = guidePopover.querySelector('.guide-eyebrow');
+      const title = guidePopover.querySelector('.guide-title');
+      const labels = guidePopover.querySelectorAll('.guide-label');
+      const list = guidePopover.querySelector('.guide-list');
+      const keys = guidePopover.querySelector('.guide-keys');
+      if (eyebrow) eyebrow.textContent = tr.guideEyebrow;
+      if (title) title.textContent = tr.guideTitle;
+      if (labels[0]) labels[0].textContent = tr.guideInteractLabel;
+      if (labels[1]) labels[1].textContent = tr.guideKeysLabel;
+      if (list) {
+        list.innerHTML = tr.guideInteractions
+          .map(([strong, desc]) => `<li><strong>${strong}</strong><span>${desc}</span></li>`)
+          .join('');
+      }
+      if (keys) {
+        keys.innerHTML = tr.guideKeys
+          .map(([k, desc]) => {
+            if (k === '1–4') return `<div><kbd>1</kbd>–<kbd>4</kbd><span>${desc}</span></div>`;
+            return `<div><kbd>${k}</kbd><span>${desc}</span></div>`;
+          })
+          .join('');
+      }
+    }
+
+    // Table bar buttons & caption
+    if (tableCaption) tableCaption.textContent = tr.tableCaption;
+    tableBtns.forEach((btn, idx) => {
+      const key = btn.dataset.artifact;
+      const num = `0${idx + 1}`;
+      if (tr.tableButtons[key]) {
+        btn.innerHTML = `<span class="idx-num">${num}</span>${tr.tableButtons[key]}`;
+      }
+    });
+    if (exitTableBtn) exitTableBtn.textContent = tr.tableButtons.exit;
+    if (zitherStopBtn) {
+      zitherStopBtn.title = tr.tableButtons.stopZitherTitle;
+      zitherStopBtn.setAttribute('aria-label', tr.tableButtons.stopZitherTitle);
+    }
+
+    // Refresh stateful labels
+    setWeatherLabel(lastWeatherIdx);
+    setAudioState(lastAudioEnabled);
+    setZitherState(lastZitherTitle);
+    updateScrollState(lastScrollProgress);
+
+    // Re-render open modal cleanly in the new language
+    if (openSectionId) {
+      if (openSectionId === 'projects') {
+        const savedPreview = activePreviewIdx;
+        renderProjectsBook();
+        if (savedPreview >= 0) {
+          const list = sections().projects?.projects || [];
+          if (list[savedPreview]) renderNoteSlip(list[savedPreview], savedPreview);
+        }
+      } else {
+        modalBody.innerHTML = renderSectionHtml(openSectionId);
+        wireContactCopyButton();
+      }
+    }
+  }
+
+  function setLanguage(lang) {
+    if (lang !== 'vi' && lang !== 'en') return;
+    if (lang === currentLang) return;
+    currentLang = lang;
+    saveLang(lang);
+    applyStaticTranslations();
+    onLanguageChange?.(lang);
+  }
+
   function renderNoteSlip(proj, globalIdx) {
     if (!noteSlip || !proj?.note) return;
     const n = proj.note;
+    const tr = t();
     noteSlip.innerHTML = `
       <div class="note-pin" aria-hidden="true"></div>
       <div class="note-meta">
-        <span>${n.code || `MỤC 0${globalIdx + 1}`}</span>
+        <span>${n.code || `FOLIO 0${globalIdx + 1}`}</span>
         <span>${n.year || '2026'}</span>
       </div>
       <h4 class="note-title">${proj.name}</h4>
@@ -118,13 +260,13 @@ export function createPortfolioUI({
       </ul>
       <div class="note-foot">
         <span class="note-caption">${n.caption || ''}</span>
-        <a class="note-link" href="${proj.link}" target="_blank" rel="noopener noreferrer">Mở GitHub →</a>
+        <a class="note-link" href="${proj.link}" target="_blank" rel="noopener noreferrer">${tr.book.openGithub}</a>
       </div>
     `;
   }
 
   function showNoteSlip(globalIdx) {
-    const list = PORTFOLIO_SECTIONS.projects?.projects || [];
+    const list = sections().projects?.projects || [];
     const proj = list[globalIdx];
     if (!noteSlip || !proj) return;
     clearTimeout(noteHideTimer);
@@ -139,7 +281,6 @@ export function createPortfolioUI({
     if (changed) {
       noteSlip.classList.remove('switching');
       renderNoteSlip(proj, globalIdx);
-      // Force subtle crisp leaf-swap pulse when moving between projects
       void noteSlip.offsetWidth;
       noteSlip.classList.add('switching');
     }
@@ -168,7 +309,8 @@ export function createPortfolioUI({
   }
 
   function buildProjectsPageHtml(pageIndex) {
-    const data = PORTFOLIO_SECTIONS.projects;
+    const data = sections().projects;
+    const tr = t();
     const all = data.projects || [];
     const totalPages = Math.max(1, Math.ceil(all.length / PROJECTS_PER_PAGE));
     const safePage = Math.max(0, Math.min(totalPages - 1, pageIndex));
@@ -183,25 +325,34 @@ export function createPortfolioUI({
           <article class="project-card" data-proj-idx="${idx}" tabindex="0">
             <div class="project-head">
               <h3><span class="project-index">${ROMAN[idx] || idx + 1}.</span>${proj.name}</h3>
-              <a href="${proj.link}" target="_blank" rel="noopener noreferrer">Xem mã nguồn →</a>
+              <a href="${proj.link}" target="_blank" rel="noopener noreferrer">${tr.book.viewSource}</a>
             </div>
             <div class="project-tech">${proj.tech}</div>
             <p>${proj.desc}</p>
-            <div class="project-cue">Di chuột để lật tờ ghi chú xem trước →</div>
+            <div class="project-cue">${tr.book.hoverCue}</div>
           </article>`;
       })
       .join('');
+
+    const archiveHtml =
+      pageItems.length < PROJECTS_PER_PAGE
+        ? `
+          <div class="book-archive-note">
+            <span>${tr.book.archivePrompt}</span>
+            <a href="https://github.com/BinhLN1105?tab=repositories" target="_blank" rel="noopener noreferrer">${tr.book.archiveLink}</a>
+          </div>`
+        : '';
 
     return `
       <div class="modal-ornament" aria-hidden="true"><span></span><i></i><span></span></div>
       <div class="modal-tag">${data.tag}</div>
       <h2 class="modal-title">${data.title}</h2>
       <p class="modal-sub">${data.subtitle}</p>
-      <div class="project-list">${cardsHtml}</div>
-      <div class="book-pager" aria-label="Lật trang sách dự án">
-        <button type="button" class="pager-btn" data-flip="-1" ${safePage === 0 ? 'disabled' : ''}>← Trang trước</button>
-        <span class="pager-status">Trang ${ROMAN[safePage] || safePage + 1} / ${ROMAN[totalPages - 1] || totalPages}</span>
-        <button type="button" class="pager-btn" data-flip="1" ${safePage >= totalPages - 1 ? 'disabled' : ''}>Trang sau →</button>
+      <div class="project-list">${cardsHtml}${archiveHtml}</div>
+      <div class="book-pager" aria-label="Pagination">
+        <button type="button" class="pager-btn" data-flip="-1" ${safePage === 0 ? 'disabled' : ''}>${tr.book.prevPage}</button>
+        <span class="pager-status">${tr.book.pageLabel} ${ROMAN[safePage] || safePage + 1} / ${ROMAN[totalPages - 1] || totalPages}</span>
+        <button type="button" class="pager-btn" data-flip="1" ${safePage >= totalPages - 1 ? 'disabled' : ''}>${tr.book.nextPage}</button>
       </div>
     `;
   }
@@ -231,7 +382,7 @@ export function createPortfolioUI({
 
   function flipProjectPage(delta) {
     if (openSectionId !== 'projects' || isFlipping) return;
-    const totalPages = Math.max(1, Math.ceil((PORTFOLIO_SECTIONS.projects?.projects?.length || 0) / PROJECTS_PER_PAGE));
+    const totalPages = Math.max(1, Math.ceil((sections().projects?.projects?.length || 0) / PROJECTS_PER_PAGE));
     const next = projectPage + delta;
     if (next < 0 || next >= totalPages) return;
 
@@ -251,14 +402,12 @@ export function createPortfolioUI({
     const nextHtml = buildProjectsPageHtml(next);
 
     if (delta > 0) {
-      // Turning forward: new page sits calmly underneath while the old leaf turns smoothly over the left spine!
       modalBody.innerHTML = `
         <div class="book-page-stage is-turning">
           <div class="book-page-base reveal-under">${nextHtml}</div>
           <div class="book-flip-leaf turning-next" aria-hidden="true">${prevHtml}</div>
         </div>`;
     } else {
-      // Turning backward: old page sits underneath while the previous leaf swings smoothly back down from the spine!
       modalBody.innerHTML = `
         <div class="book-page-stage is-turning">
           <div class="book-page-base">${prevHtml}</div>
@@ -276,8 +425,29 @@ export function createPortfolioUI({
     }, 540);
   }
 
+  function wireContactCopyButton() {
+    const copyBtn = modalBody?.querySelector('[data-copy-email]');
+    if (!copyBtn) return;
+    copyBtn.addEventListener('click', async () => {
+      const email = copyBtn.dataset.copyEmail;
+      const tr = t();
+      try {
+        await navigator.clipboard.writeText(email);
+        copyBtn.textContent = tr.copiedEmailPrefix + email;
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = t().copyEmail;
+          copyBtn.classList.remove('copied');
+        }, 2200);
+      } catch {
+        copyBtn.textContent = email;
+      }
+    });
+  }
+
   function renderSectionHtml(id) {
-    const data = PORTFOLIO_SECTIONS[id];
+    const data = sections()[id];
+    const tr = t();
     if (!data) return '';
 
     let contentHtml = '';
@@ -301,17 +471,37 @@ export function createPortfolioUI({
     if (id === 'about') {
       contentHtml += `
         <div class="scroll-signoff">
-          <span class="signoff-note">Khởi bút giữa non nước Tràng An</span>
+          <span class="signoff-note">${tr.aboutSignoff}</span>
           <span class="chop-seal" aria-hidden="true">BÌNH</span>
         </div>`;
     }
 
     if (id === 'skills' && data.groups) {
-      const TEA_COURSES = [
-        { numeral: 'I', stage: 'Đầu trà' },
-        { numeral: 'II', stage: 'Hương trà' },
-        { numeral: 'III', stage: 'Hậu vị' },
-      ];
+      const courses = tr.teaCourses;
+      const renderPillarIcon = (accent) => {
+        if (accent === 'crimson') {
+          return `<svg class="tea-pillar-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3.5" width="14" height="4.2" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="3" y="12.3" width="14" height="4.2" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M10 7.7 V12.3 M6 5.6 H6.8 M6 14.4 H6.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+        }
+        if (accent === 'indigo') {
+          return `<svg class="tea-pillar-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.4" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 7.2 H17.5 M7.8 7.2 V16.5" stroke="currentColor" stroke-width="1.2"/></svg>`;
+        }
+        return `<svg class="tea-pillar-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="4.5" r="2.2" stroke="currentColor" stroke-width="1.3"/><circle cx="4.8" cy="14.5" r="2.2" stroke="currentColor" stroke-width="1.3"/><circle cx="15.2" cy="14.5" r="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M8.8 6.5 L5.8 12.4 M11.2 6.5 L14.2 12.4 M7 14.5 H13" stroke="currentColor" stroke-width="1.2"/></svg>`;
+      };
+      const renderDots = (lvl = 4) =>
+        `<span class="tea-level" aria-label="${lvl}/5">${[1, 2, 3, 4, 5]
+          .map((n) => `<i class="${n <= lvl ? 'on' : ''}"></i>`)
+          .join('')}</span>`;
+
+      const toolbeltHtml = data.toolbelt?.length
+        ? `
+          <div class="tea-toolbelt">
+            <span class="tea-toolbelt-label">${tr.teaToolbeltLabel}</span>
+            <div class="tea-toolbelt-items">
+              ${data.toolbelt.map((tool) => `<span class="tea-tool-chip">${tool}</span>`).join('')}
+            </div>
+          </div>`
+        : '';
+
       return `
         <div class="tea-sheet">
           <div class="tea-header">
@@ -335,40 +525,47 @@ export function createPortfolioUI({
           <div class="tea-ledger">
             ${data.groups
               .map((grp, idx) => {
-                const course = TEA_COURSES[idx] || { numeral: ROMAN[idx] || idx + 1, stage: 'Tuần trà' };
+                const course = courses[idx] || { numeral: ROMAN[idx] || idx + 1, stage: '' };
+                const accent = grp.accent || ['crimson', 'indigo', 'jade'][idx] || 'crimson';
                 return `
-                  <section class="tea-column">
+                  <section class="tea-column tea-accent-${accent}">
                     <div class="tea-course-head">
-                      <span class="tea-numeral">${course.numeral}</span>
-                      <span class="tea-stage">${course.stage}</span>
+                      <div class="tea-course-left">
+                        ${renderPillarIcon(accent)}
+                        <span class="tea-numeral">${course.numeral}</span>
+                        <span class="tea-stage">${course.stage}</span>
+                      </div>
+                      ${grp.coreTag ? `<span class="tea-core-stamp">${grp.coreTag}</span>` : ''}
                     </div>
                     <h3 class="tea-group-title">${grp.name}</h3>
                     <ul class="tea-list">
-                      ${grp.items.map((item) => `<li>${item}</li>`).join('')}
+                      ${grp.items
+                        .map((item) => {
+                          if (typeof item === 'string') return `<li><div class="tea-skill-name">${item}</div></li>`;
+                          return `
+                            <li>
+                              <div class="tea-skill-top">
+                                <span class="tea-skill-name">${item.name}</span>
+                                ${renderDots(item.level)}
+                              </div>
+                              <div class="tea-skill-detail">${item.detail}</div>
+                            </li>`;
+                        })
+                        .join('')}
                     </ul>
                   </section>`;
               })
               .join('')}
           </div>
 
+          ${toolbeltHtml}
+
           <div class="tea-signoff">
-            <span class="signoff-note">Pha trà giữ lửa — dung hòa giữa kiến trúc bền vững và cảm xúc thị giác.</span>
-            <span class="tea-pottery-seal" aria-hidden="true">TRÀ</span>
+            <span class="signoff-note">${tr.teaSignoff}</span>
+            <span class="tea-pottery-seal" aria-hidden="true">${tr.teaSeal}</span>
           </div>
         </div>
       `;
-    }
-
-    if (data.groups) {
-      contentHtml += `<div class="skill-groups">${data.groups
-        .map(
-          (grp) => `
-          <div class="skill-group">
-            <h3>${grp.name}</h3>
-            <div class="skill-tags">${grp.items.map((s) => `<span class="skill-tag">${s}</span>`).join('')}</div>
-          </div>`
-        )
-        .join('')}</div>`;
     }
 
     if (data.links) {
@@ -381,6 +578,15 @@ export function createPortfolioUI({
           </a>`
         )
         .join('')}</div>`;
+    }
+
+    if (data.email) {
+      contentHtml += `
+        <div class="contact-actions">
+          <button type="button" class="btn-copy-email" data-copy-email="${data.email}">
+            ${tr.copyEmail}
+          </button>
+        </div>`;
     }
 
     if (data.credit) {
@@ -422,16 +628,17 @@ export function createPortfolioUI({
   }
 
   function openModal(id) {
-    if (!PORTFOLIO_SECTIONS[id]) return;
+    if (!sections()[id]) return;
     closeGuide();
     hideNoteSlip(true);
     openSectionId = id;
     modal.dataset.theme = id;
     if (id === 'projects') {
       projectPage = 0;
-      renderProjectsBook(null);
+      renderProjectsBook();
     } else {
       modalBody.innerHTML = renderSectionHtml(id);
+      wireContactCopyButton();
     }
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add('open'));
@@ -454,7 +661,8 @@ export function createPortfolioUI({
 
   function showTooltip(hit) {
     if (!tooltip || openSectionId) return;
-    tooltip.innerHTML = `<strong>${hit.label}</strong><span>${hit.subtitle}</span>`;
+    const tip = t().tooltips[hit.id] || hit;
+    tooltip.innerHTML = `<strong>${tip.label}</strong><span>${tip.subtitle}</span>`;
     tooltip.style.left = `${hit.screenX}px`;
     tooltip.style.top = `${hit.screenY - 14}px`;
     tooltip.classList.add('visible');
@@ -465,6 +673,7 @@ export function createPortfolioUI({
   }
 
   function updateScrollState(progress) {
+    lastScrollProgress = progress;
     if (scrollCue) {
       const cueAlpha = Math.max(0, 1 - progress * 5.2);
       scrollCue.style.opacity = cueAlpha.toFixed(3);
@@ -476,7 +685,7 @@ export function createPortfolioUI({
       tableBar.classList.toggle('visible', showTable);
     }
     if (hudEnterBtn) {
-      hudEnterBtn.textContent = progress > 0.5 ? 'Ra ngoài hồ ↑' : 'Vào thủy đình';
+      hudEnterBtn.textContent = progress > 0.5 ? t().exitPavilion : t().enterPavilion;
     }
   }
 
@@ -487,26 +696,29 @@ export function createPortfolioUI({
   }
 
   function setAudioState(enabled) {
+    lastAudioEnabled = enabled;
     if (!hudAudioBtn) return;
     hudAudioBtn.classList.toggle('active', enabled);
     const label = hudAudioBtn.querySelector('span');
-    if (label) label.textContent = enabled ? 'Âm: Bật' : 'Âm thanh';
+    if (label) label.textContent = enabled ? t().audioOn : t().audioOff;
   }
 
   function setWeatherLabel(idx) {
+    lastWeatherIdx = idx;
     if (!hudWeatherBtn) return;
     hudWeatherBtn.classList.toggle('active', idx > 0);
     const label = hudWeatherBtn.querySelector('span');
-    if (label) label.textContent = idx === 0 ? 'Quang đãng' : idx === 1 ? 'Mưa rào' : 'Mưa bão';
+    if (label) label.textContent = t().weatherLabels[idx] || t().weatherLabels[0];
   }
 
   function setZitherState(title) {
+    lastZitherTitle = title;
     if (!zitherBtn) return;
     const active = Boolean(title);
     zitherBtn.classList.toggle('playing', active);
     if (zitherStopBtn) zitherStopBtn.hidden = !active;
     const label = zitherBtn.querySelector('span:last-child');
-    if (label) label.textContent = active ? title : 'Đàn Nguyệt';
+    if (label) label.textContent = active ? title : t().tableButtons.zither;
   }
 
   function setLoadingProgress(pct, label) {
@@ -517,7 +729,7 @@ export function createPortfolioUI({
 
   function dismissPreloader() {
     if (!preloader) return;
-    setLoadingProgress(100, 'Khai cảnh…');
+    setLoadingProgress(100, t().bootStages[5]);
     preloader.classList.add('done');
     setTimeout(() => preloader.remove(), 1100);
   }
@@ -528,7 +740,6 @@ export function createPortfolioUI({
     if (e.target === modal) closeModal();
   });
 
-  // Hide the right-side preview note only when pointer leaves BOTH the book and the note slip
   modalStage?.addEventListener('mouseleave', () => {
     if (openSectionId === 'projects') hideNoteSlip(false);
   });
@@ -544,8 +755,12 @@ export function createPortfolioUI({
     closeGuide();
   });
 
+  langBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+  });
+
   scrollCue?.addEventListener('click', onEnterPavilion);
-  document.querySelector('#btn-exit-table')?.addEventListener('click', onExitPavilion);
+  exitTableBtn?.addEventListener('click', onExitPavilion);
   zitherBtn?.addEventListener('click', () => onPlayZither?.());
   zitherStopBtn?.addEventListener('click', () => onStopZither?.());
 
@@ -571,6 +786,9 @@ export function createPortfolioUI({
   hudWeatherBtn?.addEventListener('click', () => onCycleWeather?.());
   hudAudioBtn?.addEventListener('click', () => onToggleAudio?.());
 
+  // Apply saved language immediately on initialization
+  applyStaticTranslations();
+
   return {
     openModal,
     closeModal,
@@ -590,5 +808,8 @@ export function createPortfolioUI({
     setZitherState,
     setLoadingProgress,
     dismissPreloader,
+    getLang: () => currentLang,
+    setLanguage,
+    t,
   };
 }

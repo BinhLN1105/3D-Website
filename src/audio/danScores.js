@@ -46,7 +46,7 @@ export function noteToFreq(note) {
 
 export const DAN_SCORES = [
   {
-    title: "Ái Nộ",
+    title: "Music 1",
     bpm: 100,
     instrument: "dan-nguyet",
     loop: true,
@@ -207,7 +207,7 @@ export const DAN_SCORES = [
     ],
   },
   {
-    title: "Túy Âm",
+    title: "Music 2",
     bpm: 75,
     instrument: "dan-nguyet",
     loop: true,
@@ -355,7 +355,7 @@ export const DAN_SCORES = [
     ],
   },
   {
-    title: "Từ Cửu Môn Hồi Ức",
+    title: "Music 3",
     bpm: 96,
     instrument: "dan-nguyet",
     loop: true,

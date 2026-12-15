@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 132" width="360" height="132" fill="none">
+  <defs>
+    <radialGradient id="mistHalo" cx="50%" cy="44%" r="44%">
+      <stop offset="0%" stop-color="#d8b263" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#2f6660" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#2f6660" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="waterWash" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3c6e68" stop-opacity="0"/>
+      <stop offset="25%" stop-color="#3c6e68" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#588e86" stop-opacity="0.72"/>
+      <stop offset="75%" stop-color="#3c6e68" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#3c6e68" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft sun-mist wash behind peaks -->
+  <circle cx="176" cy="54" r="46" fill="url(#mistHalo)"/>
+
+  <!-- Distant misty limestone karsts (organic hand-sketched ink lines) -->
+  <path d="M44 92 C50 74, 57 46, 68 41 C76 38, 82 54, 88 68 C92 56, 98 44, 106 46 C114 48, 118 72, 122 92"
+        stroke="#4f7470" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+  <path d="M58 64 C64 60, 71 63, 75 74" stroke="#4f7470" stroke-width="0.95" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Main Tràng An karst spire & water pavilion silhouette -->
+  <path d="M112 92 C119 68, 128 31, 147 26 C162 23, 174 44, 183 66 C188 78, 192 86, 196 92"
+        stroke="#2f5652" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M138 42 C145 39, 154 45, 158 58 M126 70 C134 65, 144 68, 150 80"
+        stroke="#48706b" stroke-width="1.05" stroke-linecap="round" opacity="0.62"/>
+
+  <!-- Natural water-cave arch (Hang Luồn) -->
+  <path d="M226 92 C231 68, 240 46, 256 45 C271 44, 281 66, 286 92"
+        stroke="#395f5b" stroke-width="1.75" stroke-linecap="round"/>
+  <path d="M243 92 C245 75, 249 65, 256 65 C263 65, 267 75, 269 92"
+        stroke="#57807b" stroke-width="1.35" stroke-linecap="round"/>
+  <!-- Tiny foliage wisps crowning the arch -->
+  <path d="M248 45 C251 40, 257 39, 261 44 M262 47 C266 44, 270 46, 271 50"
+        stroke="#5d8258" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- Wooden bat-wing sampan drifting in foreground -->
+  <path d="M174 90 C186 87, 206 87, 217 90 C211 94, 184 94, 174 90 Z"
+        fill="#7c4728" fill-opacity="0.22" stroke="#7c4728" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M191 88 L191 48 C207 52, 216 66, 211 84 Z"
+        fill="#b4432a" fill-opacity="0.2" stroke="#9e3521" stroke-width="1.45" stroke-linejoin="round"/>
+  <path d="M191 59 L207 62 M191 69 L211 72 M191 79 L210 81"
+        stroke="#9e3521" stroke-width="0.9" stroke-linecap="round" opacity="0.72"/>
+
+  <!-- Two circling egrets sketched in one stroke each -->
+  <path d="M206 32 Q211 27 215 31 Q219 26 224 30" stroke="#4f7470" stroke-width="1.25" stroke-linecap="round"/>
+  <path d="M224 22 Q228 18 231 21 Q234 17 238 20" stroke="#4f7470" stroke-width="1.05" stroke-linecap="round" opacity="0.78"/>
+
+  <!-- Emerald river surface & hand-drawn ripple ellipses -->
+  <path d="M24 94 Q180 90 336 94" stroke="url(#waterWash)" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M158 103 Q196 106 234 103" stroke="#53817b" stroke-width="1.05" stroke-linecap="round" opacity="0.65"/>
+  <path d="M132 112 Q196 116 260 112" stroke="#53817b" stroke-width="0.9" stroke-linecap="round" stroke-dasharray="6 5" opacity="0.45"/>
+
+  <!-- Traditional handcrafted vermilion chop seal -->
+  <g transform="translate(300, 26) rotate(3)">
+    <rect x="0" y="0" width="28" height="28" rx="3" stroke="#b53322" stroke-width="1.7" fill="#b53322" fill-opacity="0.08"/>
+    <rect x="3" y="3" width="22" height="22" rx="1.5" stroke="#b53322" stroke-width="0.7" opacity="0.5"/>
+    <text x="14" y="18.2" text-anchor="middle" fill="#b53322" font-family="Georgia, serif" font-size="9.2" font-weight="700" letter-spacing="0.8">BÌNH</text>
+  </g>
+</svg>
