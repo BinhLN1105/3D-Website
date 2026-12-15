@@ -42,7 +42,14 @@ export function createGardenInteraction(renderer, terrainMesh, treesMesh, audio,
     const pt = hit.point;
     const now = uniforms.time.value;
 
-    if (isTreeMesh && hit.old) return 'tree';
+    if (isTreeMesh) {
+      if (!hit.old) return;
+      if (holdDuration > 1.4) return 'tree_regrow';
+      physics.shakeTree(pt);
+      audio.pluck(pick([5, 7, 8]), 0.036);
+      audio.pluck(pick([9, 10]), 0.022, 0.12);
+      return 'tree_shake';
+    }
 
     const builder = new MeshBuilder();
 

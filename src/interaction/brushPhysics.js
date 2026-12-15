@@ -226,16 +226,16 @@ export function createBrushPhysics(renderer, initialMeshes, spawnRipple) {
     const cz = toCell(p.z);
 
     for (let z = cz - 2; z <= cz + 2; z++) {
-      for (let y = cy - 3; y <= cy + 1; y++) {
+      for (let y = cy - 2; y <= cy + 2; y++) {
         for (let x = cx - 2; x <= cx + 2; x++) {
           const cell = cells.get(hashCell(x, y, z));
           if (!cell) continue;
           for (const stem of cell.stems) {
-            const radius = stem.k === 8 ? 0.36 : stem.k === 4 ? 0.243 : 0.286;
+            const radius = stem.k === 8 ? 0.36 : stem.k === 4 ? 0.44 : 0.286;
             const distSq = stem.point.distanceToSquared(p);
             if (distSq >= radius * radius) continue;
             const falloff = (1 - distSq / (radius * radius)) * strength * (0.55 + 0.8 * stem.seed);
-            const gain = stem.k === 8 ? 1.9 : stem.k === 4 ? 8.8 : 12.2;
+            const gain = stem.k === 8 ? 1.9 : stem.k === 4 ? 9.6 : 12.2;
             stem.vx += falloff * gain * pushDir.x;
             stem.vz += falloff * gain * pushDir.z;
             activeStems.add(stem);
@@ -288,10 +288,6 @@ export function createBrushPhysics(renderer, initialMeshes, spawnRipple) {
 
       const brushStrength = Math.min(1, dist / (samples * 13)) * (0.48 + 0.63 * intensity);
       if (kind >= 4 || kind === 1) impulseStems(hit, pushDir, brushStrength);
-      if (kind === 4 && time - lastScatterTime > 0.24 && speed > 116) {
-        lastScatterTime = time;
-        butterflies.scatter(point, pushDir, intensity);
-      }
       butterflies.startle(point, pushDir);
     }
   }
@@ -346,10 +342,59 @@ export function createBrushPhysics(renderer, initialMeshes, spawnRipple) {
     butterflies.update(dt);
   }
 
+  /** Gently shake a tree canopy around `point` and shed fluttering seasonal leaves/petals. */
+  function shakeTree(point) {
+    // If tapped on lower trunk, center the canopy rustle slightly higher where the foliage crowns
+    const center = vec3(point.x, Math.max(point.y, 2.55), point.z);
+    const angle = Math.random() * Math.PI * 2;
+    const dir = vec3(Math.cos(angle), 0, Math.sin(angle));
+
+    const cx = toCell(center.x);
+    const cy = toCell(center.y);
+    const cz = toCell(center.z);
+    const maxRadSq = 1.95 * 1.95;
+
+    for (let z = cz - 5; z <= cz + 5; z++) {
+      for (let y = cy - 4; y <= cy + 6; y++) {
+        for (let x = cx - 5; x <= cx + 5; x++) {
+          const cell = cells.get(hashCell(x, y, z));
+          if (!cell) continue;
+          for (const stem of cell.stems) {
+            // Strictly shake tree canopy leaves only (k === 4 & above ground shrubs), leaving island grass & ground flowers untouched
+            if (stem.k !== 4 || stem.point.y < 1.35) continue;
+            const dSq = stem.point.distanceToSquared(center);
+            if (dSq >= maxRadSq) continue;
+            const falloff = (1 - dSq / maxRadSq) * (0.45 + 0.85 * stem.seed);
+            const swirl = (stem.seed - 0.5) * 1.2;
+            const sx = dir.x * Math.cos(swirl) - dir.z * Math.sin(swirl);
+            const sz = dir.x * Math.sin(swirl) + dir.z * Math.cos(swirl);
+            stem.vx += falloff * 5.2 * sx;
+            stem.vz += falloff * 5.2 * sz;
+            activeStems.add(stem);
+          }
+        }
+      }
+    }
+
+    // Shed 3 gentle bursts of seasonal leaves/petals drifting down from the shaken branches
+    for (let b = 0; b < 3; b++) {
+      const a = angle + b * 2.1 + (Math.random() - 0.5) * 0.5;
+      const r = 0.28 + Math.random() * 0.72;
+      const dropPos = vec3(
+        center.x + Math.cos(a) * r,
+        center.y + 0.15 + Math.random() * 0.65,
+        center.z + Math.sin(a) * r
+      );
+      butterflies.scatter(dropPos, dir, 0.55 + Math.random() * 0.35);
+    }
+    butterflies.startle(center, dir);
+  }
+
   return {
     register,
     pick,
     brush,
+    shakeTree,
     update,
     leave() {
       lastCursor = null;

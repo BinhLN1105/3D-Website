@@ -39,7 +39,7 @@ export const UI_TEXT = {
       ["Kéo chuột", "Xoay 360° ngắm sông nước & núi đá"],
       ["Cuộn chuột", "Tiến vào bàn đá trong thủy đình"],
       ["Chạm thuyền / thiên nga / vịt", "Giật cần câu, vỗ cánh & tạo sóng"],
-      ["Chạm núi đá / nước / cây", "Nở rêu hoa, gợn sóng & chuyển mùa"],
+      ["Chạm núi đá / nước / cây", "Nở rêu hoa, gợn sóng & rung rớt lá cây"],
     ],
     guideKeysLabel: "Phím tắt",
     guideKeys: [
@@ -148,7 +148,7 @@ export const UI_TEXT = {
       ["Drag pointer", "Orbit 360° around river & karsts"],
       ["Scroll wheel", "Glide into the stone table inside"],
       ["Click boat / swans / ducks", "Tug fishing rod, flap wings & ripple"],
-      ["Click rocks / water / tree", "Grow moss & lotus, switch seasons"],
+      ["Click rocks / water / tree", "Grow moss & lotus, shake falling leaves"],
     ],
     guideKeysLabel: "Keyboard Shortcuts",
     guideKeys: [

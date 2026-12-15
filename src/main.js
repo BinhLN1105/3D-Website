@@ -129,6 +129,8 @@ async function boot() {
   let tapStart = null;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+  let pinchStartScroll = 0;
+  let wasPinching = false;
   let slowEase = !prefersReducedMotion;
   let elapsed = 0;
   let lastFrameMs = 0;
@@ -451,12 +453,8 @@ async function boot() {
 
     const hitType = touch(clientX, clientY, holdDuration);
     if (hitType === 'hall') enterPavilion();
-    if (hitType === 'tree') {
-      if (holdDuration > 1.4) {
-        triggerRegrowth();
-      } else {
-        setSeason(currentSeason + 1);
-      }
+    if (hitType === 'tree_regrow') {
+      triggerRegrowth();
     }
   }
 
@@ -475,10 +473,14 @@ async function boot() {
     canvas.setPointerCapture(e.pointerId);
     const pt = { x: e.clientX, y: e.clientY, time: elapsed };
     activePointers.set(e.pointerId, pt);
-    tapStart = activePointers.size === 1 ? pt : null;
+    tapStart = activePointers.size === 1 && !wasPinching ? pt : null;
     if (activePointers.size === 2) {
       pinchStartDist = Math.max(1, pinchDistance());
       pinchStartZoom = targetView.zoom;
+      pinchStartScroll = targetScroll;
+      wasPinching = true;
+      tapStart = null;
+      slowEase = false;
     }
   });
 
@@ -521,10 +523,40 @@ async function boot() {
     }
 
     activePointers.set(e.pointerId, { x, y });
-    if (activePointers.size === 2 && scrollProgress < 0.25) {
-      setZoom((pinchStartZoom * pinchStartDist) / Math.max(1, pinchDistance()));
+
+    // Seamless two-finger pinch zoom: smoothly bridges exterior orbit zoom <-> gliding inside/outside the pavilion!
+    if (activePointers.size === 2) {
+      const ratio = Math.max(0.25, pinchDistance() / Math.max(1, pinchStartDist));
+      if (pinchStartScroll > 0.08) {
+        // Started inside or partway into pavilion: pinching IN (ratio < 1) glides smoothly back out to the lake!
+        const scrollDelta = ratio < 1 ? -(1 - ratio) / 0.42 : (ratio - 1) / 0.45;
+        targetScroll = clamp01(pinchStartScroll + scrollDelta);
+        if (targetScroll < 0.6) {
+          cancelPendingArtifactOpen();
+          artifacts.setActiveArtifact(null);
+          hoveredArtifactId = null;
+          ui.hideTooltip();
+          canvas.classList.remove('pointer');
+        }
+        if (targetScroll <= 0.01) {
+          setZoom(1);
+        }
+      } else {
+        // Started outside on the lake: normal orbit zoom until zoom reaches 0.74, then further spread glides straight into the pavilion!
+        const desiredZoom = pinchStartZoom / ratio;
+        if (desiredZoom < 0.74) {
+          setZoom(0.74);
+          targetScroll = clamp01((0.74 - desiredZoom) / 0.28);
+        } else {
+          targetScroll = 0;
+          setZoom(desiredZoom);
+        }
+      }
       return;
     }
+
+    // Prevent micro-jump from the remaining finger right after finishing a 2-finger pinch
+    if (wasPinching) return;
 
     if (tapStart && Math.hypot(x - tapStart.x, y - tapStart.y) < 6) return;
     tapStart = null;
@@ -535,19 +567,50 @@ async function boot() {
     }
   });
 
+  function finishPinchSnap() {
+    if (!wasPinching) return;
+    wasPinching = false;
+    // Gently complete partial pinch-entry or pinch-exit so users never get stranded halfway in the pavilion doorway
+    if (pinchStartScroll > 0.5) {
+      if (targetScroll < 0.78) {
+        exitPavilion();
+        setZoom(1);
+      } else {
+        targetScroll = 1;
+      }
+    } else if (targetScroll > 0.04) {
+      if (targetScroll >= 0.32) {
+        setZoom(1);
+        enterPavilion();
+      } else {
+        exitPavilion();
+      }
+    }
+  }
+
   canvas.addEventListener('pointerup', (e) => {
     if (tapStart && activePointers.has(e.pointerId)) {
       handleTap(e.clientX, e.clientY, elapsed - tapStart.time);
     }
     activePointers.delete(e.pointerId);
     tapStart = null;
+    if (activePointers.size === 0) {
+      canvas.classList.remove('dragging');
+      finishPinchSnap();
+    }
   });
 
-  canvas.addEventListener('lostpointercapture', (e) => {
+  function releasePointer(e) {
     activePointers.delete(e.pointerId);
     tapStart = null;
-    if (!activePointers.size) canvas.classList.remove('dragging');
-  });
+    if (!activePointers.size) {
+      canvas.classList.remove('dragging');
+      finishPinchSnap();
+    }
+  }
+
+  canvas.addEventListener('pointercancel', releasePointer);
+  canvas.addEventListener('lostpointercapture', releasePointer);
 
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
