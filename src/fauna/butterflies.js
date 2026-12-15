@@ -65,19 +65,35 @@ export function createButterfliesAndPetals({ scene, u: uniforms }, flowerPerches
   const group = new THREE.Group();
   scene.add(group);
 
-  // One seasonal leaf/petal geometry per season (Spring, Summer, Autumn, Winter)
-  const petalGeometries = [16764111, 12900456, 15569212, 15989497].map((hex, seasonIdx) => {
-    const b = new MeshBuilder();
-    const rgb = hexToRgb(hex, 1.16);
-    b.leaf(vec3(-0.066, 0, 0), vec3(0.125, 0.005, 0), vec3(0, 0, seasonIdx === 1 ? 0.027 : 0.039), scaleRgb(rgb, 0.74), rgb, 0.017);
-    return b.mesh(material).geometry;
-  });
+  // Two harmonious natural leaf/frost tones per season matching the ancient tree canopy in garden.glsl.js:
+  // 0 = Spring (lush young green), 1 = Summer (deep cool emerald), 2 = Autumn (amber gold & russet), 3 = Winter (frosted snow)
+  const seasonalLeafPalettes = [
+    [0x86b847, 0xb2d462],
+    [0x488a54, 0x62a368],
+    [0xe6a52c, 0xd46224],
+    [0xe4eef4, 0xc9d6de],
+  ];
+  const petalGeometries = seasonalLeafPalettes.map((pair, seasonIdx) =>
+    pair.map((hex) => {
+      const b = new MeshBuilder();
+      const rgb = hexToRgb(hex, 1.04);
+      b.leaf(
+        vec3(-0.066, 0, 0),
+        vec3(0.125, 0.005, 0),
+        vec3(0, 0, seasonIdx === 1 ? 0.032 : 0.039),
+        scaleRgb(rgb, 0.72),
+        rgb,
+        0.017
+      );
+      return b.mesh(material).geometry;
+    })
+  );
 
   function scatter(origin, pushDir, intensity) {
     const seasonArr = uniforms.season.value.toArray();
-    const geo = petalGeometries[seasonArr.indexOf(Math.max(...seasonArr))];
+    const seasonGeos = petalGeometries[seasonArr.indexOf(Math.max(...seasonArr))];
     for (let i = 0; i < 2 + 3 * intensity && fallenPetals.length < 44; i++) {
-      const mesh = new THREE.Mesh(geo, material);
+      const mesh = new THREE.Mesh(seasonGeos[i % seasonGeos.length], material);
       const velocity = polar(rand(0, TAU), rand(0.12, 0.49), rand(0.19, 0.58));
       mesh.layers.set(2);
       mesh.position.copy(origin).addScaledVector(velocity, rand(0.016, 0.24));
