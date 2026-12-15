@@ -489,8 +489,9 @@ async function boot() {
     const x = e.clientX;
     const y = e.clientY;
 
-    // Gentle parallax + 3D artifact hover detection when inside the pavilion
+    // Gentle parallax + 3D artifact hover detection when inside the pavilion (mouse-only so touch never leaves stuck tooltips)
     if (scrollProgress > 0.65 && !prev) {
+      if (e.pointerType !== 'mouse') return;
       parallaxX = (x / innerWidth - 0.5) * 2;
       parallaxY = (y / innerHeight - 0.5) * 2;
       const hit = artifacts.pick(x, y, cam);
@@ -717,14 +718,22 @@ async function boot() {
       .set(dist * Math.sin(yaw) * Math.cos(tilt), dist * Math.sin(tilt), dist * Math.cos(yaw) * Math.cos(tilt))
       .add(orbitLook);
 
+    // Adapt inside-pavilion camera framing for portrait mobile & tablet screens so all 4 table artifacts + Moon Lute stay visible
+    const portraitFactor = clamp01((1.05 - cam.aspect) / 0.62);
+
     // Blend seamlessly into the stone table close-up curve as scrollProgress moves 0 -> 1
     const sCurve = smoothstep(0, 1, scrollProgress);
     if (sCurve > 1e-4) {
       const seatWithParallax = TABLE_SEAT_POS.clone().add(
-        vec3(parallaxX * 0.055 * sCurve, -parallaxY * 0.032 * sCurve, 0)
+        vec3(
+          parallaxX * 0.055 * sCurve + 0.015 * portraitFactor,
+          -parallaxY * 0.032 * sCurve + 0.16 * portraitFactor,
+          0.16 * portraitFactor
+        )
       );
+      const tableLookAdjusted = TABLE_LOOK_POS.clone().add(vec3(0, -0.02 * portraitFactor, 0));
       sampleCubicBezier(orbitPos, WAYPOINT_MID, WAYPOINT_DOOR, seatWithParallax, sCurve, journeyPos);
-      journeyLook.lerpVectors(orbitLook, TABLE_LOOK_POS, smoothstep(0.05, 0.88, sCurve));
+      journeyLook.lerpVectors(orbitLook, tableLookAdjusted, smoothstep(0.05, 0.88, sCurve));
       cam.position.copy(journeyPos);
       lookTarget.copy(journeyLook);
     } else {
@@ -732,8 +741,9 @@ async function boot() {
       lookTarget.copy(orbitLook);
     }
 
-    // Smoothly widen FOV & tighten near plane when entering the pavilion so stone table fills frame cleanly
-    const targetFov = lerp(18, 41, smoothstep(0.25, 1, sCurve));
+    // Smoothly widen FOV & tighten near plane when entering the pavilion (extra vertical FOV on portrait mobile/tablet)
+    const insideFov = lerp(41, 54, portraitFactor);
+    const targetFov = lerp(18, insideFov, smoothstep(0.25, 1, sCurve));
     const targetNear = lerp(0.35, 0.06, smoothstep(0.35, 0.9, sCurve));
     if (Math.abs(cam.fov - targetFov) > 0.01 || Math.abs(cam.near - targetNear) > 0.002) {
       cam.fov = targetFov;

@@ -248,6 +248,7 @@ export function createPortfolioUI({
     const tr = t();
     noteSlip.innerHTML = `
       <div class="note-pin" aria-hidden="true"></div>
+      <button type="button" class="note-close-btn" aria-label="Đóng ghi chú">×</button>
       <div class="note-meta">
         <span>${n.code || `FOLIO 0${globalIdx + 1}`}</span>
         <span>${n.year || '2026'}</span>
@@ -263,6 +264,10 @@ export function createPortfolioUI({
         <a class="note-link" href="${proj.link}" target="_blank" rel="noopener noreferrer">${tr.book.openGithub}</a>
       </div>
     `;
+    noteSlip.querySelector('.note-close-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideNoteSlip(false);
+    });
   }
 
   function showNoteSlip(globalIdx) {
@@ -318,6 +323,13 @@ export function createPortfolioUI({
     const start = safePage * PROJECTS_PER_PAGE;
     const pageItems = all.slice(start, start + PROJECTS_PER_PAGE);
 
+    const isTapMode = window.innerWidth < 920 || window.matchMedia?.('(hover: none)').matches;
+    const cueText = isTapMode
+      ? currentLang === 'en'
+        ? 'Tap to open architectural preview slip →'
+        : 'Chạm để mở tờ ghi chú xem trước →'
+      : tr.book.hoverCue;
+
     const cardsHtml = pageItems
       .map((proj, localIdx) => {
         const idx = start + localIdx;
@@ -329,7 +341,7 @@ export function createPortfolioUI({
             </div>
             <div class="project-tech">${proj.tech}</div>
             <p>${proj.desc}</p>
-            <div class="project-cue">${tr.book.hoverCue}</div>
+            <div class="project-cue">${cueText}</div>
           </article>`;
       })
       .join('');
@@ -358,13 +370,25 @@ export function createPortfolioUI({
   }
 
   function wireProjectsPageEvents() {
+    const isCompactViewport = () => window.innerWidth < 920;
     modalBody.querySelectorAll('.book-page-base .project-card').forEach((card) => {
       const idx = Number(card.dataset.projIdx);
-      card.addEventListener('mouseenter', () => showNoteSlip(idx));
-      card.addEventListener('focusin', () => showNoteSlip(idx));
+      card.addEventListener('mouseenter', () => {
+        if (!isCompactViewport()) showNoteSlip(idx);
+      });
+      card.addEventListener('focusin', () => {
+        if (!isCompactViewport()) showNoteSlip(idx);
+      });
       card.addEventListener('click', (e) => {
         if (e.target.closest('a')) return;
+        if (isCompactViewport() && activePreviewIdx === idx) {
+          hideNoteSlip(false);
+          return;
+        }
         showNoteSlip(idx);
+        if (isCompactViewport()) {
+          requestAnimationFrame(() => noteSlip?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        }
       });
     });
 
