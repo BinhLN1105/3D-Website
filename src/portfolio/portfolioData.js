@@ -174,7 +174,7 @@ export const UI_TEXT = {
     tooltips: {
       about: {
         label: "Scroll · About Me",
-        subtitle: "Click to unroll Luu Nhat Binh’s story",
+        subtitle: "Click to unroll Luu Nhat Binh's story",
       },
       projects: {
         label: "Book · Featured Projects",
@@ -456,7 +456,7 @@ export const PORTFOLIO_SECTIONS_BY_LANG = {
         {
           label: "LinkedIn",
           value: "linkedin.com/in/binh-luu-nhat",
-          href: "https://www.linkedin.com/in/binh-luu-nhat",
+          href: "https://www.linkedin.com/in/b%C3%ACnh-l%C6%B0u-nh%E1%BA%ADt-853742367/",
         },
         {
           label: "Facebook",
@@ -471,11 +471,11 @@ export const PORTFOLIO_SECTIONS_BY_LANG = {
   en: {
     about: {
       tag: "SCROLL · ABOUT ME",
-      title: "Hi, I’m Luu Nhat Binh",
+      title: "Hi, I'm Luu Nhat Binh",
       subtitle:
         "Backend Software Engineer & IT Student · Ho Chi Minh City University of Transport (UTH)",
       body: [
-        "I’m Luu Nhat Binh (BinhLN1105), an Information Technology student at Ho Chi Minh City University of Transport (UTH). I focus on architecting high-performance Backend systems with Java / Spring Boot and Python, paired with ReactJS and practical AI integrations (RAG, Computer Vision, LLM).",
+        "I'm Luu Nhat Binh (BinhLN1105), an Information Technology student at Ho Chi Minh City University of Transport (UTH). I focus on architecting high-performance Backend systems with Java / Spring Boot and Python, paired with ReactJS and practical AI integrations (RAG, Computer Vision, LLM).",
         'Guided by a "Code is Craft" mindset, I emphasize clean engineering foundations — SOLID, GRASP, Design Patterns, Microservices, and Event-Driven architecture — turning complex requirements into maintainable, scalable software and always eager to contribute in a professional team.',
       ],
       highlights: [
@@ -682,7 +682,7 @@ export const PORTFOLIO_SECTIONS_BY_LANG = {
     },
     contact: {
       tag: "LETTER · GET IN TOUCH",
-      title: "Let’s Connect & Build",
+      title: "Let's Connect & Build",
       subtitle:
         "Open to internships, Backend / Fullstack roles, and meaningful software collaborations",
       body: [
@@ -703,17 +703,12 @@ export const PORTFOLIO_SECTIONS_BY_LANG = {
         {
           label: "LinkedIn",
           value: "linkedin.com/in/binh-luu-nhat",
-          href: "https://www.linkedin.com/in/binh-luu-nhat",
+          href: "https://www.linkedin.com/in/b%C3%ACnh-l%C6%B0u-nh%E1%BA%ADt-853742367/",
         },
         {
           label: "Facebook",
           value: "facebook.com/binh.luunhat",
           href: "https://www.facebook.com/binh.luunhat/",
-        },
-        {
-          label: "University",
-          value: "HCMC University of Transport (UTH)",
-          href: "https://www.google.com/maps/place/Tr%C6%B0%E1%BB%9Dng+%C4%90%E1%BA%A1i+H%E1%BB%8Dc+Giao+Th%C3%B4ng+V%E1%BA%ADn+T%E1%BA%A3i+Th%C3%A0nh+Ph%E1%BB%91+H%E1%BB%93+Ch%C3%AD+Minh+(UTH)+-+C%C6%A1+s%E1%BB%9F+3/@10.8657455,106.6155376,17z",
         },
       ],
       credit:
