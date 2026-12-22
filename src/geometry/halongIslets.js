@@ -137,13 +137,20 @@ void main() {
 
   float ndl = dot(N, sun);
   float up = clamp(N.y * .5 + .5, 0., 1.);
-  float sunDim = 1. - rain * .52;
+  float nAmt = night.x;
+  float bolt = night.y;
+  float sunDim = (1. - rain * .52) * (1. - nAmt * .46);
 
   vec3 sunTint = mix(vec3(1.12, 1.02, .86), vec3(1.24, .92, .7), season.z);
   sunTint = mix(sunTint, vec3(.9, .98, 1.14), snow);
   sunTint = mix(sunTint, vec3(.74, .82, .88), rain * .6);
+  vec3 moonTint = mix(vec3(.38, .54, .82), vec3(.58, .68, .9), snow * .65);
+  sunTint = mix(sunTint, moonTint, nAmt);
 
   vec3 ambient = vec3(.22, .29, .32) + vec3(.22, .25, .28) * up;
+  vec3 nightAmb = mix(vec3(.042, .078, .14), vec3(.1, .15, .23), snow * .6) * (.65 + .55 * up);
+  ambient = mix(ambient, nightAmb, nAmt) + bolt * vec3(.58, .72, .98) * (.45 + .55 * up);
+
   vec3 color;
   if (isVeg) {
     // Organic canopy lighting with soft shadow core + warm sun-dappled translucent leaf tips (zero plastic sheen)
@@ -151,7 +158,7 @@ void main() {
     float direct = max(0., ndl * 0.7 + 0.3) * canopyShade;
     float backlit = pow(max(0., dot(-sun, V)), 2.5) * (0.28 + 0.45 * vTip) * sunDim;
     color = c * (ambient * (0.68 + 0.34 * up) + sunDim * direct * sunTint * 0.94);
-    color += c * backlit * vec3(0.45, 0.52, 0.22);
+    color += c * backlit * mix(vec3(0.45, 0.52, 0.22), vec3(0.18, 0.3, 0.48), nAmt);
   } else {
     float direct = max(0., ndl);
     color = c * (ambient + sunDim * direct * sunTint * .86);
@@ -159,7 +166,7 @@ void main() {
 
   color += bloomGlow * vec3(.48, .86, .58);
 
-  // Soft misty Ha Long Bay aerial depth haze
+  // Soft misty Tràng An aerial depth haze (transitions to moonlit indigo fog at night)
   float dist = length(p - cameraPosition);
   float fogAmt = smoothstep(42., 94., dist);
   float lowMist = (1. - smoothstep(.0, 1.15, p.y)) * smoothstep(40., 70., dist) * .25;
@@ -167,6 +174,8 @@ void main() {
   hazeCol = mix(hazeCol, vec3(.64, .56, .51), season.z * .75);
   hazeCol = mix(hazeCol, vec3(.74, .81, .87), snow * .8);
   hazeCol = mix(hazeCol, vec3(.38, .47, .52), rain * .65);
+  vec3 nightHaze = mix(vec3(.045, .095, .175), vec3(.075, .125, .2), snow * .6) + bolt * vec3(.14, .2, .3);
+  hazeCol = mix(hazeCol, nightHaze, nAmt);
 
   color = mix(color, hazeCol, clamp(fogAmt * .46 + lowMist, 0., .62));
 

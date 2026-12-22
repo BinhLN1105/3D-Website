@@ -131,6 +131,8 @@ async function boot() {
   let pinchStartZoom = 1;
   let pinchStartScroll = 0;
   let wasPinching = false;
+  let pinchAutoLocked = false;
+  let fastAutoGlide = false;
   let slowEase = !prefersReducedMotion;
   let elapsed = 0;
   let lastFrameMs = 0;
@@ -161,6 +163,13 @@ async function boot() {
   const weatherFrom = new THREE.Vector4(0, 0, 0, 0);
   const weatherTo = weatherFrom.clone();
   let weatherChangeTime = -10;
+
+  let isNight = false;
+  let nightFrom = 0;
+  let nightTo = 0;
+  let nightChangeTime = -10;
+  let nextLightningTime = 4.5;
+  let lightningFlash = 0;
 
   const toastEl = document.querySelector('#toast');
   let toastTimer = null;
@@ -208,6 +217,17 @@ async function boot() {
     const tr = ui.t();
     const label = currentSeason === 3 && next > 0 ? tr.winterWeatherToasts[next] : tr.weatherToasts[next];
     showToast(label);
+  }
+
+  function toggleNight() {
+    isNight = !isNight;
+    nightFrom = uniforms.night.value.x;
+    nightTo = isNight ? 1 : 0;
+    nightChangeTime = elapsed;
+    audio.setNight(nightTo);
+    audio.pluck(isNight ? 1 : 5, 0.044);
+    ui.setNightState(isNight);
+    showToast(isNight ? ui.t().nightToast : ui.t().dayToast);
   }
 
   function toggleAudio() {
@@ -338,6 +358,10 @@ async function boot() {
     onCycleWeather: () => {
       ensureAudioUnlocked();
       setWeather(currentWeather + 1);
+    },
+    onToggleNight: () => {
+      ensureAudioUnlocked();
+      toggleNight();
     },
     onToggleAudio: () => {
       toggleAudio();
@@ -479,6 +503,7 @@ async function boot() {
       pinchStartZoom = targetView.zoom;
       pinchStartScroll = targetScroll;
       wasPinching = true;
+      pinchAutoLocked = fastAutoGlide;
       tapStart = null;
       slowEase = false;
     }
@@ -524,29 +549,36 @@ async function boot() {
 
     activePointers.set(e.pointerId, { x, y });
 
-    // Seamless two-finger pinch zoom: smoothly bridges exterior orbit zoom <-> gliding inside/outside the pavilion!
+    // Two-finger pinch zoom with Auto-Commit Fast Glide:
+    // Once user crosses the entry/exit threshold, manual pinch locks out and the camera zips smoothly into/out of the pavilion!
     if (activePointers.size === 2) {
+      if (pinchAutoLocked || fastAutoGlide) return;
       const ratio = Math.max(0.25, pinchDistance() / Math.max(1, pinchStartDist));
-      if (pinchStartScroll > 0.08) {
-        // Started inside or partway into pavilion: pinching IN (ratio < 1) glides smoothly back out to the lake!
-        const scrollDelta = ratio < 1 ? -(1 - ratio) / 0.42 : (ratio - 1) / 0.45;
-        targetScroll = clamp01(pinchStartScroll + scrollDelta);
-        if (targetScroll < 0.6) {
-          cancelPendingArtifactOpen();
-          artifacts.setActiveArtifact(null);
-          hoveredArtifactId = null;
-          ui.hideTooltip();
-          canvas.classList.remove('pointer');
-        }
-        if (targetScroll <= 0.01) {
+      if (pinchStartScroll > 0.12) {
+        // Started inside pavilion: gentle pinch-in past threshold immediately launches fast auto-exit to lake!
+        if (ratio <= 0.86) {
+          pinchAutoLocked = true;
+          fastAutoGlide = true;
+          exitPavilion();
           setZoom(1);
+          return;
         }
+        const scrollDelta = ratio < 1 ? -(1 - ratio) * 1.4 : (ratio - 1) * 0.8;
+        targetScroll = clamp01(pinchStartScroll + scrollDelta);
       } else {
-        // Started outside on the lake: normal orbit zoom until zoom reaches 0.74, then further spread glides straight into the pavilion!
+        // Started outside on lake: manual orbit zoom down to 0.78, then crossing threshold launches fast auto-entry into pavilion!
         const desiredZoom = pinchStartZoom / ratio;
-        if (desiredZoom < 0.74) {
-          setZoom(0.74);
-          targetScroll = clamp01((0.74 - desiredZoom) / 0.28);
+        if (desiredZoom < 0.78) {
+          const previewScroll = clamp01((0.78 - desiredZoom) / 0.24);
+          if (previewScroll >= 0.22) {
+            pinchAutoLocked = true;
+            fastAutoGlide = true;
+            setZoom(1);
+            enterPavilion();
+            return;
+          }
+          setZoom(0.78);
+          targetScroll = previewScroll;
         } else {
           targetScroll = 0;
           setZoom(desiredZoom);
@@ -555,8 +587,8 @@ async function boot() {
       return;
     }
 
-    // Prevent micro-jump from the remaining finger right after finishing a 2-finger pinch
-    if (wasPinching) return;
+    // Prevent micro-jump from remaining finger right after a 2-finger pinch or during fast auto-glide
+    if (wasPinching || fastAutoGlide) return;
 
     if (tapStart && Math.hypot(x - tapStart.x, y - tapStart.y) < 6) return;
     tapStart = null;
@@ -570,21 +602,15 @@ async function boot() {
   function finishPinchSnap() {
     if (!wasPinching) return;
     wasPinching = false;
-    // Gently complete partial pinch-entry or pinch-exit so users never get stranded halfway in the pavilion doorway
+    if (pinchAutoLocked) {
+      pinchAutoLocked = false;
+      return;
+    }
+    // Gently return tiny uncommitted drags back to clean rest pose (0 or 1)
     if (pinchStartScroll > 0.5) {
-      if (targetScroll < 0.78) {
-        exitPavilion();
-        setZoom(1);
-      } else {
-        targetScroll = 1;
-      }
-    } else if (targetScroll > 0.04) {
-      if (targetScroll >= 0.32) {
-        setZoom(1);
-        enterPavilion();
-      } else {
-        exitPavilion();
-      }
+      targetScroll = 1;
+    } else if (targetScroll > 0.02) {
+      targetScroll = 0;
     }
   }
 
@@ -674,6 +700,8 @@ async function boot() {
       3: () => setSeason(2),
       4: () => setSeason(3),
       w: () => setWeather(currentWeather + 1),
+      n: toggleNight,
+      N: toggleNight,
       r: resetCamera,
       g: triggerRegrowth,
       m: toggleAudio,
@@ -764,11 +792,14 @@ async function boot() {
       }
     }
 
-    // Smoothly damp scroll progress along the lake -> pavilion stone table path
+    // Smoothly damp scroll progress along the lake -> pavilion stone table path (2x brisk glide when pinch auto-commits!)
     const prevScroll = scrollProgress;
-    const scrollRate = prefersReducedMotion ? 10 : 4.2;
+    const scrollRate = prefersReducedMotion ? 10 : fastAutoGlide ? 8.6 : 4.2;
     scrollProgress = lerp(scrollProgress, targetScroll, 1 - Math.exp(-dt * scrollRate));
-    if (Math.abs(scrollProgress - targetScroll) < 1e-4) scrollProgress = targetScroll;
+    if (Math.abs(scrollProgress - targetScroll) < 0.008) {
+      if (Math.abs(scrollProgress - targetScroll) < 1e-4) scrollProgress = targetScroll;
+      fastAutoGlide = false;
+    }
     const scrollMoved = Math.abs(scrollProgress - prevScroll) > 1e-4;
 
     ui.updateScrollState(scrollProgress);
@@ -820,6 +851,18 @@ async function boot() {
     uniforms.bank.value = smoothstep(0.55, 1, zoom) * (1 - smoothstep(0.05, 0.42, scrollProgress));
     uniforms.season.value.lerpVectors(seasonFrom, seasonTo, smoothstep(0, 6.7, elapsed - seasonChangeTime));
     uniforms.weather.value.lerpVectors(weatherFrom, weatherTo, smoothstep(0, 3.6, elapsed - weatherChangeTime));
+
+    // Smooth day <-> night transition (~2.6s) + occasional distant lightning during Night Storms (non-Winter)
+    const nightCur = lerp(nightFrom, nightTo, smoothstep(0, 2.6, elapsed - nightChangeTime));
+    if (nightCur > 0.45 && currentWeather === 2 && currentSeason !== 3) {
+      if (elapsed >= nextLightningTime) {
+        lightningFlash = 0.72 + Math.random() * 0.28;
+        nextLightningTime = elapsed + rand(5.2, 11.8);
+      }
+    }
+    lightningFlash *= Math.exp(-dt * 9.5);
+    if (lightningFlash < 0.004) lightningFlash = 0;
+    uniforms.night.value.set(nightCur, lightningFlash);
 
     const insidePavilion = scrollProgress > 0.78;
     updateRegrowth();

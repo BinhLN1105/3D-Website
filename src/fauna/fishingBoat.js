@@ -163,23 +163,28 @@ void main() {
   float ndl = dot(N, sun);
   float sunlit = shadowAt(p + N * .008, .0006);
   float up = clamp(N.y * .5 + .5, 0., 1.);
-  float sunDim = 1. - weather.x * .54;
+  float nAmt = night.x;
+  float bolt = night.y;
+  float sunDim = (1. - weather.x * .54) * (1. - nAmt * .52);
 
   vec3 tint = mix(vec3(1.13, 1.02, .86), vec3(1.23, .93, .72), season.z);
   tint = mix(tint, vec3(.9, .99, 1.15), snow);
   tint = mix(tint, vec3(.72, .81, .92), weather.x * .62);
+  tint = mix(tint, vec3(.42, .58, .86), nAmt);
 
   // Soft wrap diffuse lighting for cloth/straw/skin so creases feel painterly rather than harsh CGI
   float wrap = (kind == 10. || kind == 11. || kind == 12. || kind == 13.) ? .24 : .05;
   float diff = max(0., (ndl + wrap) / (1. + wrap));
 
   vec3 ambient = vec3(.23, .28, .31) + vec3(.23, .25, .28) * up;
+  vec3 nightAmb = vec3(.055, .092, .155) * (.65 + .55 * up);
+  ambient = mix(ambient, nightAmb, nAmt) + bolt * vec3(.58, .72, .98) * (.45 + .55 * up);
   vec3 color = c * (ambient + sunlit * sunDim * diff * tint * .84);
 
-  // Sunlit cloth subsurface scattering (makes the bat-wing canvas glow warmly instead of looking like opaque plastic!)
+  // Sunlit cloth subsurface scattering (dims softly at night, letting the bow lantern glow take center stage)
   if (translucency > .01) {
     float backSun = max(0., dot(-N, sun)) * .65 + pow(max(0., dot(-sun, V)), 2.2) * .55;
-    color += c * vec3(1.22, .68, .28) * backSun * translucency * sunDim * (.55 + .45 * sunlit);
+    color += c * vec3(1.22, .68, .28) * backSun * translucency * sunDim * (.55 + .45 * sunlit) * (1. - nAmt * .8);
   }
 
   if (specAmt > .001) {
@@ -193,13 +198,13 @@ void main() {
     vec3 lanternPos = vec3(boatPose.x + sin(boatPose.z) * .68, .58, boatPose.y + cos(boatPose.z) * .68);
     vec3 toLight = lanternPos - p;
     float d = length(toLight);
-    float ndlL = max(.18, dot(N, toLight / max(.01, d)));
-    float atten = lanternGlow / (1. + d * d * 2.6);
-    color += c * vec3(1.45, .78, .3) * ndlL * atten;
+    float ndlL = max(.22, dot(N, toLight / max(.01, d)));
+    float atten = lanternGlow / (1. + d * d * 2.1);
+    color += c * vec3(1.52, .82, .32) * ndlL * atten;
   }
 
   // Soft atmospheric perspective & highlight shoulder matching the bay islands
-  color = mix(color, vec3(.52, .72, .82), .035);
+  color = mix(color, mix(vec3(.52, .72, .82), vec3(.05, .1, .18), nAmt), .035);
   vec3 hot = max(vec3(0.), color - .78);
   color = min(color, vec3(.78)) + hot / (1. + 2.2 * hot);
 
@@ -789,8 +794,9 @@ export function createFishingBoat(sharedUniforms) {
     boatPivot.rotation.set(pitch, yaw, roll);
 
     const flicker = 0.92 + 0.08 * Math.sin(time * 9.5) * Math.cos(time * 6.1);
+    const nightAmt = sharedUniforms.night?.value?.x ?? 0;
     const targetLantern =
-      (0.08 + season.z * 0.62 + season.w * 1.08 + rain * 0.85 + lanternPulse * 0.9) * flicker;
+      (0.08 + season.z * 0.58 + season.w * 0.95 + rain * 0.72 + nightAmt * 1.38 + lanternPulse * 0.85) * flicker;
     localUniforms.lanternGlow.value = targetLantern;
 
     sharedUniforms.boatPose.value.set(

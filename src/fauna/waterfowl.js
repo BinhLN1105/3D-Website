@@ -61,26 +61,32 @@ void main() {
   float ndl = dot(N, sun);
   float sunlit = shadowAt(p + N * .008, .0006);
   float up = clamp(N.y * .5 + .5, 0., 1.);
-  float sunDim = 1. - rain * .5;
+  float nAmt = night.x;
+  float bolt = night.y;
+  float sunDim = (1. - rain * .5) * (1. - nAmt * .52);
 
   vec3 tint = mix(vec3(1.12, 1.02, .88), vec3(1.22, .93, .74), season.z);
   tint = mix(tint, vec3(.9, .98, 1.14), snow);
   tint = mix(tint, vec3(.74, .82, .9), rain * .58);
+  tint = mix(tint, vec3(.48, .64, .92), nAmt);
 
   float diff = max(0., (ndl + .3) / 1.3);
-  vec3 waterBounce = vec3(.07, .14, .13) * (1. - up);
+  vec3 waterBounce = mix(vec3(.07, .14, .13), vec3(.03, .06, .1), nAmt) * (1. - up);
   vec3 ambient = vec3(.25, .3, .34) + vec3(.22, .25, .28) * up + waterBounce;
+  vec3 nightAmb = vec3(.08, .125, .21) * (.65 + .5 * up) + waterBounce;
+  ambient = mix(ambient, nightAmb, nAmt) + bolt * vec3(.52, .68, .95) * (.5 + .5 * up);
   vec3 color = c * (ambient + sunlit * sunDim * diff * tint * .78);
 
-  // Velvety backlit feather rim (warm soft sunlight through downy plumage edge)
+  // Velvety backlit feather rim (warm soft sunlight or silvery moonlit plumage edge)
   float rim = pow(1. - clamp(dot(N, V), 0., 1.), 2.8);
-  color += c * tint * rim * .2 * sunDim * (.45 + .55 * sunlit);
+  color += c * tint * rim * (.2 + nAmt * .14) * sunDim * (.45 + .55 * sunlit);
 
-  // Ha Long Bay aerial depth haze matching surrounding karsts
+  // Tràng An aerial depth haze matching surrounding karsts
   float dist = length(p - cameraPosition);
   float haze = smoothstep(32., 88., dist) * .35;
   vec3 hazeCol = mix(vec3(.38, .6, .64), vec3(.64, .56, .51), season.z * .75);
   hazeCol = mix(hazeCol, vec3(.74, .81, .87), snow * .8);
+  hazeCol = mix(hazeCol, vec3(.045, .095, .175), nAmt);
   color = mix(color, hazeCol, haze);
 
   vec3 hot = max(vec3(0.), color - .8);

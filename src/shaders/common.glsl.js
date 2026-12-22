@@ -7,6 +7,7 @@ export const commonShaderChunk = /* glsl */ `
 uniform float time;
 uniform vec4 season;
 uniform vec4 weather;
+uniform vec2 night;
 uniform vec4 boatPose;
 uniform vec4 pavilionLight;
 uniform mat4 shadowVP;

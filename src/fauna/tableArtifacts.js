@@ -54,21 +54,25 @@ void main() {
   float ndl = dot(N, sun);
   float sunlit = shadowAt(p + N * .004, .00045);
   float up = clamp(N.y * .5 + .5, 0., 1.);
-  float sunDim = 1. - weather.x * .45;
+  float nAmt = night.x;
+  float sunDim = (1. - weather.x * .45) * (1. - nAmt * .68);
 
   vec3 tint = mix(vec3(1.14, 1.02, .86), vec3(1.24, .93, .72), season.z);
   tint = mix(tint, vec3(.92, .99, 1.12), season.w);
+  tint = mix(tint, vec3(.45, .62, .9), nAmt);
 
   vec3 ambient = vec3(.33, .36, .4) + vec3(.23, .25, .28) * up;
+  vec3 nightAmb = vec3(.09, .12, .19) * (.7 + .4 * up);
+  ambient = mix(ambient, nightAmb, nAmt);
   vec3 color = c * (ambient + sunlit * sunDim * max(0., ndl) * tint * .8);
 
   // Warm overhead lighting from the hanging Vietnamese bamboo-silk lantern inside the pavilion
   if (pavilionLight.w > .01) {
     vec3 toL = pavilionLight.xyz - p;
     float d = length(toL);
-    float lNdl = max(.26, dot(N, toL / max(.01, d)));
-    float atten = pavilionLight.w / (1. + d * d * 1.85);
-    color += c * vec3(1.56, .97, .48) * lNdl * atten;
+    float lNdl = max(.34, dot(N, toL / max(.01, d)));
+    float atten = pavilionLight.w / (1. + d * d * 1.45);
+    color += c * vec3(1.62, 1.04, .52) * lNdl * atten;
   }
 
   vec3 H = normalize(sun + V);
@@ -736,8 +740,9 @@ export function createTableArtifacts(sharedUniforms) {
     lanternPivot.rotation.x = Math.cos(time * (1.4 + wind * 1.3) + 0.8) * (0.03 + wind * 0.09);
 
     const flicker = 0.94 + 0.06 * Math.sin(time * 8.4) * Math.cos(time * 5.7);
+    const nightAmt = sharedUniforms.night?.value?.x ?? 0;
     const targetGlow =
-      (0.38 + (insidePavilion ? 0.3 : 0) + season.z * 0.34 + season.w * 0.62 + rain * 0.45) * flicker;
+      (0.38 + (insidePavilion ? 0.34 : 0) + season.z * 0.32 + season.w * 0.56 + rain * 0.42 + nightAmt * 1.25) * flicker;
     lanternGlowUniform.value = lerp(lanternGlowUniform.value, targetGlow, 1 - Math.exp(-dt * 5));
 
     lanternPivot.updateMatrixWorld(true);

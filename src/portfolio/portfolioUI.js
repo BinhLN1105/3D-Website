@@ -79,9 +79,10 @@ function renderNoteDiagram(kind) {
  * Manages the Bilingual (VI / EN) Portfolio UI layer:
  * - Ink-wash preloader & WebGL2 fallback
  * - Instant VI / EN language switcher persisted in localStorage
+ * - Rive-inspired SVG micro-interactions (season slider, morphing weather, day/night, audio waves, magnetic CTA)
  * - Whisper-quiet scroll cue & collapsible `?` guide popover
  * - Inside-pavilion 3D artifact hover tooltip & index bar (with Moon Lute button)
- * - Paginated 3D flip-page Projects Book with right-side hover preview Note Slip
+ * - Bespoke 4-theme artifact modals (Giấy Dó Scroll, Paginated 3D Flip Book + Note Slip, 3-Pillar Tea Ledger, Wax-Sealed Letter)
  * - Smart GPU Pause callbacks (`onPauseChange`)
  */
 export function createPortfolioUI({
@@ -89,6 +90,7 @@ export function createPortfolioUI({
   onExitPavilion,
   onSelectSeason,
   onCycleWeather,
+  onToggleNight,
   onToggleAudio,
   onPauseChange,
   onOpenArtifactAudio,
@@ -118,8 +120,12 @@ export function createPortfolioUI({
   const modalClose = document.querySelector('#modal-close');
   const noteSlip = document.querySelector('#project-note-slip');
   const hudAudioBtn = document.querySelector('#btn-audio');
+  const hudNightBtn = document.querySelector('#btn-night');
   const hudWeatherBtn = document.querySelector('#btn-weather');
   const hudEnterBtn = document.querySelector('#btn-enter');
+  const hudEnterLabel = hudEnterBtn?.querySelector('.cta-label');
+  const seasonTabs = document.querySelector('#season-tabs');
+  const seasonSlider = seasonTabs?.querySelector('.season-slider');
   const exitTableBtn = document.querySelector('#btn-exit-table');
   const zitherBtn = document.querySelector('#btn-zither');
   const zitherStopBtn = document.querySelector('#btn-zither-stop');
@@ -137,13 +143,45 @@ export function createPortfolioUI({
   let isFlipping = false;
 
   // Remember dynamic HUD states so live language toggle updates every label accurately
+  let lastSeasonIdx = 0;
   let lastWeatherIdx = 0;
+  let lastNightEnabled = false;
   let lastAudioEnabled = false;
   let lastZitherTitle = null;
   let lastScrollProgress = 0;
 
   const t = () => UI_TEXT[currentLang] || UI_TEXT.vi;
   const sections = () => PORTFOLIO_SECTIONS_BY_LANG[currentLang] || PORTFOLIO_SECTIONS_BY_LANG.vi;
+
+  /** Smoothly glide the golden ink-bar underneath the active season tab. */
+  function positionSeasonSlider() {
+    if (!seasonSlider || !seasonTabs) return;
+    const activeBtn = seasonBtns[lastSeasonIdx] || seasonBtns[0];
+    if (!activeBtn) return;
+    seasonSlider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    seasonSlider.style.width = `${activeBtn.offsetWidth}px`;
+    seasonSlider.style.opacity = '1';
+  }
+
+  /** Subtle Rive-like magnetic pointer pull for tactile desktop buttons. */
+  function bindMagnetic(el, strength = 0.22) {
+    if (!el) return;
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const rect = el.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width * 0.5)) * strength;
+      const dy = (e.clientY - (rect.top + rect.height * 0.5)) * strength;
+      el.style.setProperty('--mx', `${Math.max(-5, Math.min(5, dx)).toFixed(1)}px`);
+      el.style.setProperty('--my', `${Math.max(-4, Math.min(4, dy)).toFixed(1)}px`);
+    });
+    el.addEventListener('pointerleave', () => {
+      el.style.setProperty('--mx', '0px');
+      el.style.setProperty('--my', '0px');
+    });
+  }
+
+  bindMagnetic(hudEnterBtn, 0.16);
+  bindMagnetic(guideBtn, 0.26);
 
   function applyStaticTranslations() {
     const tr = t();
@@ -213,9 +251,11 @@ export function createPortfolioUI({
 
     // Refresh stateful labels
     setWeatherLabel(lastWeatherIdx);
+    setNightState(lastNightEnabled);
     setAudioState(lastAudioEnabled);
     setZitherState(lastZitherTitle);
     updateScrollState(lastScrollProgress);
+    requestAnimationFrame(positionSeasonSlider);
 
     // Re-render open modal cleanly in the new language
     if (openSectionId) {
@@ -458,10 +498,12 @@ export function createPortfolioUI({
       try {
         await navigator.clipboard.writeText(email);
         copyBtn.textContent = tr.copiedEmailPrefix + email;
-        copyBtn.classList.add('copied');
+        copyBtn.classList.remove('stamping');
+        void copyBtn.offsetWidth;
+        copyBtn.classList.add('copied', 'stamping');
         setTimeout(() => {
           copyBtn.textContent = t().copyEmail;
-          copyBtn.classList.remove('copied');
+          copyBtn.classList.remove('copied', 'stamping');
         }, 2200);
       } catch {
         copyBtn.textContent = email;
@@ -709,14 +751,32 @@ export function createPortfolioUI({
       tableBar.classList.toggle('visible', showTable);
     }
     if (hudEnterBtn) {
-      hudEnterBtn.textContent = progress > 0.5 ? t().exitPavilion : t().enterPavilion;
+      const inside = progress > 0.5;
+      hudEnterBtn.classList.toggle('is-inside', inside);
+      const labelText = inside ? t().exitPavilion.replace(/\s*↑$/, '') : t().enterPavilion;
+      if (hudEnterLabel) hudEnterLabel.textContent = labelText;
+      else hudEnterBtn.textContent = labelText;
     }
   }
 
   function setActiveSeason(idx) {
+    lastSeasonIdx = idx;
     seasonBtns.forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.season) === idx);
     });
+    if (hudWeatherBtn) {
+      hudWeatherBtn.dataset.winter = idx === 3 ? 'true' : 'false';
+    }
+    requestAnimationFrame(positionSeasonSlider);
+  }
+
+  function setNightState(isNight) {
+    lastNightEnabled = Boolean(isNight);
+    if (!hudNightBtn) return;
+    hudNightBtn.classList.toggle('active', lastNightEnabled);
+    hudNightBtn.setAttribute('aria-pressed', lastNightEnabled ? 'true' : 'false');
+    const label = hudNightBtn.querySelector('span');
+    if (label) label.textContent = lastNightEnabled ? t().nightLabel : t().dayLabel;
   }
 
   function setAudioState(enabled) {
@@ -731,6 +791,8 @@ export function createPortfolioUI({
     lastWeatherIdx = idx;
     if (!hudWeatherBtn) return;
     hudWeatherBtn.classList.toggle('active', idx > 0);
+    hudWeatherBtn.dataset.weather = String(idx);
+    hudWeatherBtn.dataset.winter = lastSeasonIdx === 3 ? 'true' : 'false';
     const label = hudWeatherBtn.querySelector('span');
     if (label) label.textContent = t().weatherLabels[idx] || t().weatherLabels[0];
   }
@@ -757,6 +819,9 @@ export function createPortfolioUI({
     preloader.classList.add('done');
     setTimeout(() => preloader.remove(), 1100);
   }
+
+  window.addEventListener('resize', positionSeasonSlider);
+  document.fonts?.ready?.then(positionSeasonSlider);
 
   // Wire button & modal hover-leave events
   modalClose?.addEventListener('click', closeModal);
@@ -808,16 +873,16 @@ export function createPortfolioUI({
   });
 
   hudWeatherBtn?.addEventListener('click', () => onCycleWeather?.());
+  hudNightBtn?.addEventListener('click', () => onToggleNight?.());
   hudAudioBtn?.addEventListener('click', () => onToggleAudio?.());
 
-  // Apply saved language immediately on initialization
+  // Apply saved VI / EN language immediately on boot
   applyStaticTranslations();
 
   return {
     openModal,
     closeModal,
     isModalOpen: () => openSectionId !== null,
-    getOpenSectionId: () => openSectionId,
     flipProjectPage,
     openGuide,
     closeGuide,
@@ -827,6 +892,7 @@ export function createPortfolioUI({
     hideTooltip,
     updateScrollState,
     setActiveSeason,
+    setNightState,
     setAudioState,
     setWeatherLabel,
     setZitherState,

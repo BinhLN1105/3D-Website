@@ -14,6 +14,7 @@ export function createForegroundFoliage() {
   const uniforms = {
     time: { value: 0 },
     season: { value: new THREE.Vector4() },
+    night: { value: new THREE.Vector2() },
   };
 
   const material = new THREE.ShaderMaterial({
@@ -22,6 +23,7 @@ export function createForegroundFoliage() {
     vertexShader: /* glsl */ `
       uniform float time;
       uniform vec4 season;
+      uniform vec2 night;
       attribute vec3 pigment;
       attribute vec3 traits;
       varying vec3 vColor;
@@ -32,7 +34,9 @@ export function createForegroundFoliage() {
         p.y += .009 * cos(p.x * 24. + time * 1.7) * traits.y;
         vec3 c = mix(pigment, vec3(1.3, .59, .14) * pigment.g, season.z);
         c = mix(c, vec3(.33, .417, .53) * (.65 + normal.y * .38), season.w);
-        vColor = c * (.72 + .49 * normal.y) + vec3(.02, .05, .08);
+        vec3 col = c * (.72 + .49 * normal.y) + vec3(.02, .05, .08);
+        vec3 nightCol = col * vec3(.22, .34, .54) + vec3(.01, .025, .048) + night.y * vec3(.25, .32, .45);
+        vColor = mix(col, nightCol, night.x);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
       }
     `,
@@ -80,12 +84,13 @@ export function createForegroundFoliage() {
   return {
     scene,
     camera,
-    move(time, yaw, tiltDelta, aspect, season) {
+    move(time, yaw, tiltDelta, aspect, season, night) {
       camera.left = -aspect;
       camera.right = aspect;
       camera.updateProjectionMatrix();
       uniforms.time.value = time;
       uniforms.season.value = season;
+      if (night) uniforms.night.value.copy(night);
       for (const mesh of scene.children) {
         const side = mesh.userData.side;
         const scale = Math.min(1, aspect * 0.64);

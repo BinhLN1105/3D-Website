@@ -32,6 +32,7 @@ export function createAmbientParticles(sharedUniforms) {
       uniform vec2 resolution;
       uniform vec4 season;
       uniform vec4 weather;
+      uniform vec2 night;
       attribute vec3 seed;
       varying vec4 vC;
       varying float sparkle;
@@ -76,14 +77,29 @@ export function createAmbientParticles(sharedUniforms) {
           a *= 1. + season.y * .93;
           size *= 1. + season.y * .96;
         }
+
+        // Nocturnal bioluminescent fireflies (vibrant in clear Spring/Summer/Autumn nights; naturally shelter in Winter & Rain!)
+        float fireflyEnv = night.x * (1. - season.w) * (1. - weather.x * .86);
+        if (!leaf && fireflyEnv > .01 && seed.y < .58 && p.y < 3.55) {
+          float glowBeat = pow(.5 + .5 * sin(t * 2.15 + seed.z * 19.3), 2.2);
+          vec3 ffCol = mix(vec3(1.22, 1.02, .36), vec3(1.12, 1.28, .44), season.y * .85 + seed.x * .3);
+          c = mix(c, ffCol, fireflyEnv);
+          size = mix(size, (1.55 + seed.z * 2.1) * (.68 + .72 * glowBeat), fireflyEnv);
+          a = mix(a, (.22 + .92 * glowBeat) * smoothstep(.05, .45, p.y) * (1. - smoothstep(2.6, 3.55, p.y)), fireflyEnv);
+        } else if (!leaf && night.x > .01 && season.w < .5) {
+          // Softly dim non-firefly daytime dust motes at night so fireflies pop cleanly
+          a *= 1. - night.x * .62;
+        }
+
         if (leaf) {
           size = (2.6 + seed.z * 5.);
           c = mix(vec3(1., .784, .765), vec3(1., .42, .092), season.z);
           c = mix(c, vec3(.784, 1., .384), season.y);
+          c *= 1. - night.x * .52;
           a *= 1.39;
         }
         if (season.w > .0) {
-          c = mix(c, vec3(1.), season.w);
+          c = mix(c, mix(vec3(1.), vec3(.78, .88, 1.), night.x), season.w);
           size = mix(size, 1. + seed.y * 3.6, season.w);
           a += .41 * season.w;
         }

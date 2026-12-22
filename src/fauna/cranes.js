@@ -144,7 +144,7 @@ function buildCraneWingGeometry() {
   return b.mesh(null).geometry;
 }
 
-function createCraneMaterial(isWing) {
+function createCraneMaterial(isWing, sharedUniforms) {
   return new THREE.ShaderMaterial({
     vertexShader: craneVertexShader,
     fragmentShader: craneFragmentShader,
@@ -152,6 +152,7 @@ function createCraneMaterial(isWing) {
     defines: isWing ? { WING: 1 } : {},
     uniforms: {
       pose: { value: new THREE.Vector4() },
+      night: sharedUniforms?.night || { value: new THREE.Vector2() },
     },
   });
 }
@@ -168,15 +169,15 @@ function sampleFlightPath(time, craneIdx, out) {
 }
 
 /** Create the circling formation of 3 red-crowned cranes. */
-export function createCranes() {
+export function createCranes(sharedUniforms) {
   const group = new THREE.Group();
   const bodyGeo = buildCraneBodyGeometry();
   const wingGeo = buildCraneWingGeometry();
-  const bodyMat = createCraneMaterial(false);
+  const bodyMat = createCraneMaterial(false, sharedUniforms);
 
   for (const [, , scale] of CRANE_FORMATION) {
     const body = new THREE.Mesh(bodyGeo, bodyMat);
-    const wings = new THREE.Mesh(wingGeo, createCraneMaterial(true));
+    const wings = new THREE.Mesh(wingGeo, createCraneMaterial(true, sharedUniforms));
     body.add(wings);
     body.scale.setScalar(scale);
     group.add(body);

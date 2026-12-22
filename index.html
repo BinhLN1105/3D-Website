@@ -75,7 +75,8 @@
   <!-- Minimal Architectural Top Bar (Hairline editorial navigation, zero pill soup) -->
   <header id="top-bar">
     <nav id="hud-controls" aria-label="Điều khiển môi trường">
-      <div class="hud-segment" role="group" aria-label="Bốn mùa">
+      <div class="hud-segment hud-seasons" id="season-tabs" role="group" aria-label="Bốn mùa">
+        <span class="season-slider" aria-hidden="true"></span>
         <button type="button" class="hud-btn active" data-season="0" title="Phím 1">Xuân</button>
         <button type="button" class="hud-btn" data-season="1" title="Phím 2">Hạ</button>
         <button type="button" class="hud-btn" data-season="2" title="Phím 3">Thu</button>
@@ -83,20 +84,56 @@
       </div>
       <span class="hud-divider" aria-hidden="true"></span>
       <div class="hud-segment">
-        <button type="button" id="btn-weather" class="hud-btn" title="Phím W">
-          <svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4.5 11.5h7a2.5 2.5 0 0 0 .4-4.97A3.75 3.75 0 0 0 4.6 5.4a2.75 2.75 0 0 0-.1 6.1Z" stroke="currentColor" stroke-width="1.3"/>
+        <button type="button" id="btn-weather" class="hud-btn" data-weather="0" data-winter="false" title="Phím W">
+          <svg class="ico ico-weather" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <g class="w-sun">
+              <circle cx="11.8" cy="5.6" r="2.2" stroke="currentColor" stroke-width="1.25"/>
+              <path d="M11.8 1.6v1.1M11.8 8.5v1.1M15.8 5.6h-1.1M14.6 2.8l-.8.8M9 2.8l.8.8" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+            </g>
+            <path class="w-cloud" d="M4.6 12.2h7.6a2.4 2.4 0 0 0 .35-4.77A3.6 3.6 0 0 0 5.3 6.2a2.65 2.65 0 0 0-.7 6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <g class="w-rain">
+              <line class="drop d1" x1="6.4" y1="13.4" x2="5.6" y2="16.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+              <line class="drop d2" x1="9.3" y1="13.4" x2="8.5" y2="16.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+              <line class="drop d3" x1="12.2" y1="13.4" x2="11.4" y2="16.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+            </g>
+            <g class="w-snow">
+              <circle class="flake f1" cx="6.2" cy="14.6" r="0.95" fill="currentColor"/>
+              <circle class="flake f2" cx="9.2" cy="15.3" r="1.05" fill="currentColor"/>
+              <circle class="flake f3" cx="12.1" cy="14.4" r="0.9" fill="currentColor"/>
+            </g>
+            <path class="w-bolt" d="M9.6 11.4L8.1 14.2h1.6l-.9 2.5 2.7-3.4H9.9l.9-1.9z" fill="#f3cf7a"/>
           </svg>
           <span>Quang đãng</span>
         </button>
+        <button type="button" id="btn-night" class="hud-btn" title="Phím N" aria-pressed="false">
+          <svg class="ico ico-night" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <g class="n-sun">
+              <circle cx="9" cy="9" r="3.1" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M9 2.4v1.5M9 14.1v1.5M2.4 9h1.5M14.1 9h1.5M4.3 4.3l1.1 1.1M12.6 12.6l1.1 1.1M13.7 4.3l-1.1 1.1M5.4 12.6l-1.1 1.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            </g>
+            <g class="n-moon">
+              <path d="M13.6 10.6A5.2 5.2 0 0 1 7.4 4.4a5.3 5.3 0 1 0 6.2 6.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              <circle class="n-star s1" cx="13.2" cy="4.4" r="0.85" fill="#f3cf7a"/>
+              <circle class="n-star s2" cx="15.1" cy="7.2" r="0.65" fill="#f3cf7a"/>
+            </g>
+          </svg>
+          <span>Ngày</span>
+        </button>
         <button type="button" id="btn-audio" class="hud-btn" title="Phím M">
-          <svg class="ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 6.5h2.5L9 3.5v9l-3.5-3H3v-3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M11.5 5.8a3.2 3.2 0 0 1 0 4.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          <svg class="ico ico-audio" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path class="a-cone" d="M2.8 7.1h2.7L9.3 4v10l-3.8-3.1H2.8V7.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <path class="a-wave w1" d="M11.6 6.7a3.2 3.2 0 0 1 0 4.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+            <path class="a-wave w2" d="M13.6 4.9a5.6 5.6 0 0 1 0 8.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <line class="a-mute" x1="3.2" y1="3.4" x2="15" y2="14.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
           </svg>
           <span>Âm thanh</span>
         </button>
-        <button type="button" id="btn-enter" class="hud-btn hud-cta">Vào thủy đình</button>
+        <button type="button" id="btn-enter" class="hud-btn hud-cta">
+          <span class="cta-label">Vào thủy đình</span>
+          <svg class="ico cta-arrow" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M7 2.8v8.4m0 0-2.8-2.8M7 11.2l2.8-2.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
     </nav>
 
@@ -188,7 +225,14 @@
       <button type="button" class="idx-btn" data-artifact="projects"><span class="idx-num">02</span>Bút Nghiên · Dự án</button>
       <button type="button" class="idx-btn" data-artifact="skills"><span class="idx-num">03</span>Trà Đạo · Kỹ năng</button>
       <button type="button" class="idx-btn" data-artifact="contact"><span class="idx-num">04</span>Phong Thư · Liên hệ</button>
-      <button type="button" id="btn-zither" class="idx-btn idx-zither" title="Gảy hoặc đổi làn điệu Đàn Nguyệt"><span class="idx-num">♪</span><span>Đàn Nguyệt</span></button>
+      <button type="button" id="btn-zither" class="idx-btn idx-zither" title="Gảy hoặc đổi làn điệu Đàn Nguyệt">
+        <svg class="ico ico-lute-bars" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <line class="lbar b1" x1="3" y1="3" x2="3" y2="11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <line class="lbar b2" x1="7" y1="2" x2="7" y2="12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <line class="lbar b3" x1="11" y1="4" x2="11" y2="10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span>Đàn Nguyệt</span>
+      </button>
       <button type="button" id="btn-zither-stop" class="idx-btn idx-zither-stop" title="Dừng tiếng đàn" aria-label="Dừng tiếng đàn" hidden>■</button>
       <button type="button" id="btn-exit-table" class="idx-btn idx-exit">Ra ngoài hồ ↑</button>
     </div>

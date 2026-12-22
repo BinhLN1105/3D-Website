@@ -77,11 +77,13 @@ export function createRainSystem(sharedUniforms, dropCount = 2400) {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec2 night;
       varying float vAlpha;
 
       void main() {
         if (vAlpha < .005) discard;
-        gl_FragColor = vec4(.84, .91, .97, vAlpha);
+        vec3 col = mix(vec3(.84, .91, .97), vec3(.58, .74, .96), night.x) + night.y * vec3(.35, .42, .5);
+        gl_FragColor = vec4(col, vAlpha * (1. - night.x * .18 + night.y * .45));
       }
     `,
   });

@@ -40,9 +40,11 @@ void main() {
 `;
 
 export const craneFragmentShader = /* glsl */ `
+uniform vec2 night;
 varying vec3 col;
 
 void main() {
-  gl_FragColor = vec4(col, 1.);
+  vec3 c = mix(col, col * vec3(.34, .46, .68) + night.y * vec3(.3, .38, .5), night.x);
+  gl_FragColor = vec4(c, 1.);
 }
 `;

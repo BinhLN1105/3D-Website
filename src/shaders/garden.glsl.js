@@ -250,30 +250,40 @@ void main() {
     direct = .21 + .53 * abs(ndl) + .145 * up;
   }
 
+  float nAmt = night.x;
+  float bolt = night.y;
+
   vec3 tint = mix(vec3(1.14, 1.022, .85), vec3(1.24, .93, .71), season.z);
   tint = mix(tint, vec3(.9, .99, 1.15), snow);
   tint = mix(tint, vec3(.72, .81, .92), weather.x * .62);
+  // Moonlit nocturnal tint (preserves winter snow clarity & subtle autumn warmth)
+  vec3 moonTint = mix(vec3(.38, .54, .82), vec3(.58, .66, .88), snow * .6 + season.z * .25);
+  tint = mix(tint, moonTint, nAmt);
 
   float low = smoothstep(-.03, .54, p.y);
   float air = clamp(p.y * .16, 0., 1.);
   vec3 ambient = vec3(.237, .266, .303) + vec3(.237, .246, .287) * sky;
   ambient = mix(ambient, ambient * vec3(.84, .92, 1.05), weather.x * .5);
+  vec3 nightAmb = mix(vec3(.048, .082, .145), vec3(.11, .16, .24), snow * .65) * (.65 + .55 * sky);
+  ambient = mix(ambient, nightAmb, nAmt);
   ambient *= .8 + .2 * low;
   if (veg) ambient *= .74 + .37 * air;
 
   float back = pow(max(dot(-V, sun), 0.), 3.);
-  float sunDim = 1. - weather.x * .54;
+  float sunDim = (1. - weather.x * .54) * (1. - nAmt * .48);
   vec3 light = ambient + sunlit * sunDim * direct * tint * (veg ? .995 : .835);
+  light += bolt * vec3(.62, .76, 1.02) * (.45 + .55 * up);
   vec3 color = c * light;
 
   vec3 H = normalize(sun + V);
   float spec = pow(abs(dot(N, H)), veg ? 22. : mix(32., 64., rainWet));
   if (veg) {
-    color += sunlit * sunDim * (.042 + .3 * spec + .11 * back) * vec3(1., 1., .74) * (.2 + .8 * vData.y);
-    color += rainWet * .12 * pow(max(0., dot(N, normalize(vec3(0., 1., 0.) + V))), 12.) * vec3(.75, .85, .95);
-    if (k == 6.) color += c * .086;
+    vec3 vegSpecTint = mix(vec3(1., 1., .74), vec3(.58, .76, 1.), nAmt);
+    color += sunlit * sunDim * (.042 + .3 * spec + .11 * back) * vegSpecTint * (.2 + .8 * vData.y);
+    color += rainWet * .12 * pow(max(0., dot(N, normalize(vec3(0., 1., 0.) + V))), 12.) * vec3(.75, .85, .95) * (1. - nAmt * .35 + bolt * 1.4);
+    if (k == 6.) color += c * .086 * (1. - nAmt * .65);
   } else {
-    color += sunlit * sunDim * spec * (k == 0. ? .31 : .12) + rainWet * spec * .26 * vec3(.78, .88, 1.);
+    color += sunlit * sunDim * spec * (k == 0. ? .31 : .12) + rainWet * spec * .26 * vec3(.78, .88, 1.) * (1. - nAmt * .3 + bolt * 1.4);
   }
 
   // Warm ambient bounce from the fishing boat bow lantern & the hanging pavilion lantern

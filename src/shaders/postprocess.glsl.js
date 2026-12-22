@@ -26,6 +26,7 @@ uniform vec2 camPlanes;
 uniform float bank;
 uniform float focus;
 uniform vec4 season;
+uniform vec2 night;
 
 #ifndef POST_TAPS
 #define POST_TAPS 16
@@ -92,18 +93,20 @@ void main() {
   float tapScale = 16. * invTaps;
   c *= 1. - .031 * ao * tapScale * (1. - smoothstep(5., 38., z - focus));
   c = mix(c, blur * invTaps, far * .87);
-  c += bright * .0188 * tapScale;
+  // Dreamy soft halo bloom boosts gently at night so lanterns, fireflies & moonlight shimmer
+  c += bright * (.0188 + night.x * .017) * tapScale;
 
   float shaft = exp(-7. * pow(uv.x - .58 - uv.y * .24, 2.) - 2.4 * pow(uv.y - 1., 2.));
-  c += shaft * vec3(.067, .059, .044);
+  vec3 shaftCol = mix(vec3(.067, .059, .044), vec3(.024, .044, .078), night.x);
+  c += shaft * shaftCol;
 
   bokeh *= invTaps * bank;
   c = c * (1. - bokeh.a) + bokeh.rgb;
 
-  c = (c - .42) * 1.094 + .42;
-  c *= 1.057 - vign * .941;
+  c = (c - .42) * mix(1.094, 1.04, night.x) + .42;
+  c *= 1.057 - vign * mix(.941, 1.06, night.x);
   c *= 1. - .24 * (1. - smoothstep(-.08, .177, uv.y));
-  c += vec3(.024, .026, .038);
+  c += mix(vec3(.024, .026, .038), vec3(.006, .012, .024), night.x);
   c = mix(c, vec3(dot(c, vec3(.284, .629, .087))), .053);
   c += .037 * (grain - .5);
 

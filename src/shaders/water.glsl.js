@@ -141,48 +141,89 @@ void main() {
   float puff = smoothstep(.495 - weather.x * .16, .83, cloud + cirrus * .147 - .052);
   float silky = smoothstep(.56, .78, cirrus + .063 * cloud);
 
-  vec3 pale = mix(vec3(.34, .61, .67), vec3(.26, .35, .41), weather.x * .72);
-  vec3 blue = mix(vec3(.078, .275, .315), vec3(.08, .17, .21), weather.x * .75);
+  float nAmt = night.x;
+  float bolt = night.y;
+
+  vec3 paleDay = mix(vec3(.34, .61, .67), vec3(.26, .35, .41), weather.x * .72);
+  vec3 blueDay = mix(vec3(.078, .275, .315), vec3(.08, .17, .21), weather.x * .75);
+  vec3 paleNight = mix(vec3(.068, .135, .235), vec3(.045, .072, .115), weather.x * .75);
+  vec3 blueNight = mix(vec3(.018, .046, .105), vec3(.015, .03, .062), weather.x * .75);
+  vec3 pale = mix(paleDay, paleNight, nAmt) + bolt * vec3(.16, .22, .32);
+  vec3 blue = mix(blueDay, blueNight, nAmt) + bolt * vec3(.1, .15, .24);
   vec3 sky = mix(pale, blue, pow(horizon, .78));
-  sky += vec3(.048, .056, .042) * (wide - .5);
+  sky += vec3(.048, .056, .042) * (wide - .5) * (1. - nAmt * .65);
 
   float luminance = pow(max(0., dot(r, normalize(vec3(.3, .38, -.84)))), 32.) * (1. - weather.x * .7);
-  sky += vec3(.044, .078, .085) * luminance;
-  vec3 cloudCol = mix(vec3(.955, .958, .98), vec3(.58, .63, .67), weather.x * .75);
-  sky = mix(sky, cloudCol + .13 * luminance, (puff * .52 + silky * .15) * (.99 - .66 * horizon));
-  sky += .048 * roll + .028 * (n4 - .5);
+  sky += mix(vec3(.044, .078, .085), vec3(.14, .21, .34), nAmt) * luminance;
 
-  // Signature Ha Long Bay emerald-jade shallow bay tint hugging the limestone island
+  // Delicate moon halo & twinkling starlight reflected on calm clear night water
+  if (nAmt > .02) {
+    float clearNight = nAmt * (1. - weather.x * .82);
+    vec3 moonDir = normalize(vec3(.24, .34, -.91));
+    float mDot = max(0., dot(normalize(r + vec3(warp.x * .55, 0., warp.y * .55)), moonDir));
+    float moonHalo = pow(mDot, 18.) * .38 + pow(mDot, 140.) * 1.15;
+    sky += moonHalo * vec3(.62, .78, 1.) * clearNight * (1. - puff * .65);
+
+    vec2 starGrid = (r.xz / (r.y + .34)) * 34. + warp * 9.;
+    vec2 scell = floor(starGrid);
+    vec2 sloc = fract(starGrid) - .5;
+    vec2 sh = hash22(scell + 7.13);
+    float starMask = step(.945, sh.x);
+    float starSpot = smoothstep(.18, .02, length(sloc - (sh - .5) * .5));
+    float twinkle = .55 + .45 * sin(time * (2.2 + sh.y * 4.5) + sh.x * 40.);
+    sky += starMask * starSpot * twinkle * vec3(.78, .88, 1.) * clearNight * (1. - puff * .9) * (1. - horizon * .45) * .68;
+  }
+
+  vec3 cloudDay = mix(vec3(.955, .958, .98), vec3(.58, .63, .67), weather.x * .75);
+  vec3 cloudNight = mix(vec3(.13, .21, .33), vec3(.07, .1, .16), weather.x * .7) + bolt * vec3(.42, .52, .68);
+  vec3 cloudCol = mix(cloudDay, cloudNight, nAmt);
+  sky = mix(sky, cloudCol + .13 * luminance, (puff * .52 + silky * .15) * (.99 - .66 * horizon));
+  sky += (.048 * roll + .028 * (n4 - .5)) * (1. - nAmt * .55);
+
+  // Signature Tràng An emerald-jade shallow bay tint hugging the limestone island
   float coast = 1. - smoothstep(.65, 5.2, length(vec2(uv.x * .75, uv.y)) - 3.64 + wide * .85);
-  sky = mix(sky, vec3(.052, .355, .318) + vec3(.175, .268, .165) * wide + roll * .11, coast * .62);
+  vec3 coastDay = vec3(.052, .355, .318) + vec3(.175, .268, .165) * wide + roll * .11;
+  vec3 coastNight = vec3(.014, .095, .118) + vec3(.028, .062, .068) * wide + roll * .03;
+  sky = mix(sky, mix(coastDay, coastNight, nAmt), coast * .62);
 
   float shadow = shadowAt(p, .0005);
   sky *= (.66 + .34 * shadow) * (.72 + .28 * boatShadow);
 
   vec2 coords = vec2(screen.x, 1. - screen.y) + warp;
   vec4 refl = texture2D(reflection, coords);
-  vec3 water = sky * (1. - .88 * refl.a) + refl.rgb * vec3(.685, .737, .762);
+  vec3 reflTint = mix(vec3(.685, .737, .762), vec3(.62, .72, .86), nAmt);
+  vec3 water = sky * (1. - .88 * refl.a) + refl.rgb * reflTint;
 
   vec4 carp = texture2D(pool, screen + warp * .108);
-  float visible = (.49 + .12 * n1 + .12 * shadow) * (1. - rainLiquid * .22);
-  water = mix(water, carp.rgb, visible * carp.a);
+  float visible = (.49 + .12 * n1 + .12 * shadow) * (1. - rainLiquid * .22) * (1. - nAmt * .38);
+  water = mix(water, carp.rgb * mix(vec3(1.), vec3(.58, .66, .84), nAmt), visible * carp.a);
 
   float glint = smoothstep(.664, .801, n3 * .34 + n2 * .29 + n1 * .26 + n4 * .11) * (1. - weather.x * .55);
   float spec = smoothstep(.724, .916, n2 * .52 + n1 * .24 + n3 * .24) * smoothstep(.44, .72, wide) * (1. - weather.x * .65);
-  water += glint * (.119 + .41 * luminance) * vec3(1., .959, .88);
-  water += spec * vec3(1.68, 1.58, 1.26) * shadow * (.31 + 1.37 * luminance);
-  water += rings * vec3(.233, .284, .337) * (1. + rainLiquid * .35);
-  water += boatFoam * vec3(.42, .5, .56);
-  water += lanternRefl * vec3(.62, .32, .11) * (.65 + .6 * n2);
+  vec3 glintCol = mix(vec3(1., .959, .88), vec3(.56, .74, 1.), nAmt);
+  vec3 specCol = mix(vec3(1.68, 1.58, 1.26), vec3(.72, .92, 1.28), nAmt);
+  water += glint * (.119 + .41 * luminance) * glintCol * (1. - nAmt * .25);
+  water += spec * specCol * shadow * (.31 + 1.37 * luminance) * (1. - nAmt * .22);
+  water += rings * mix(vec3(.233, .284, .337), vec3(.16, .24, .34), nAmt) * (1. + rainLiquid * .35 + bolt * .9);
+  water += boatFoam * mix(vec3(.42, .5, .56), vec3(.18, .25, .36), nAmt);
+  water += lanternRefl * vec3(.78, .4, .13) * (.7 + .65 * n2) * (1. + nAmt * .55);
+
+  // Warm reflection cast onto the lake from the glowing pavilion lantern at night
+  if (pavilionLight.w > .05) {
+    float pd = length((uv - vec2(pavilionLight.x, pavilionLight.z + 2.1)) * vec2(.55, .42));
+    float pavRefl = pavilionLight.w * exp(-pd * pd * .52) * (.45 + .55 * n2);
+    water += pavRefl * vec3(.52, .27, .09) * (.18 + .82 * nAmt);
+  }
 
   float fleck = field(uv * vec2(13.1, 29.1) + roll * .89 + .16 * wind);
   float glitter = smoothstep(.696, .867, .53 * fleck + .32 * n1 + .15 * n2) * (1. - weather.x * .6);
-  water += glitter * vec3(.68, .52, .262) * (.22 + 1.47 * luminance);
-  water += .021 * (fleck - .5);
+  water += glitter * mix(vec3(.68, .52, .262), vec3(.34, .48, .72), nAmt) * (.22 + 1.47 * luminance);
+  water += .021 * (fleck - .5) * (1. - nAmt * .5);
 
-  water = mix(water, water * vec3(.51, 1.13, .89) + vec3(.0, .041, .023), season.y * .86);
-  water = mix(water, water * vec3(1.22, .94, .81) + vec3(.13, .037, .016), season.z * .9);
-  water = mix(water, water * vec3(.76, .87, 1.) + vec3(.167, .146, .116), season.w * .93);
+  float seasonScale = 1. - nAmt * .68;
+  water = mix(water, water * vec3(.51, 1.13, .89) + vec3(.0, .041, .023) * seasonScale, season.y * .86 * seasonScale);
+  water = mix(water, water * vec3(1.22, .94, .81) + vec3(.13, .037, .016) * seasonScale, season.z * .9 * seasonScale);
+  water = mix(water, water * vec3(.76, .87, 1.) + vec3(.167, .146, .116) * seasonScale, season.w * .93 * (1. - nAmt * .5));
 
   gl_FragColor = vec4(water, 1.);
 }

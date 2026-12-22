@@ -90,6 +90,7 @@ export function createGardenRenderer(canvas, glContext, quality) {
     resolution: { value: new THREE.Vector2() },
     season: { value: new THREE.Vector4(1, 0, 0, 0) },
     weather: { value: new THREE.Vector4(0, 0, 0, 0) },
+    night: { value: new THREE.Vector2(0, 0) },
     boatPose: { value: new THREE.Vector4(-6.25, 3.55, 0.76, 0.08) },
     pavilionLight: { value: new THREE.Vector4(0.28, 3.48, -1.22, 0.55) },
     growth: { value: 1 },
@@ -111,7 +112,7 @@ export function createGardenRenderer(canvas, glContext, quality) {
 
   const material = makeMaterial();
   const foreground = createForegroundFoliage();
-  const cranes = createCranes();
+  const cranes = createCranes(uniforms);
   const particles = createAmbientParticles(uniforms);
   const rain = createRainSystem(uniforms, quality.rainCount);
   const boat = createFishingBoat(uniforms);
@@ -217,7 +218,8 @@ export function createGardenRenderer(canvas, glContext, quality) {
         Math.atan2(pos.x, pos.z),
         Math.atan2(pos.y - target.y, Math.hypot(pos.x, pos.z)) - 0.3,
         cam.aspect,
-        uniforms.season.value
+        uniforms.season.value,
+        uniforms.night.value
       );
       gl.setRenderTarget(foregroundTarget);
       gl.render(foreground.scene, foreground.camera);

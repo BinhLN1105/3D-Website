@@ -12,6 +12,7 @@ import { DAN_SCORES, noteToFreq } from './danScores.js';
 export class AmbientAudio {
   enabled = false;
   season = 0;
+  nightLevel = 0;
   rainLevel = 0;
   windLevel = 0;
   zitherTimers = [];
@@ -101,9 +102,17 @@ export class AmbientAudio {
           this.pluck(3 + Math.floor(Math.random() * 5), 0.043, 0.86);
         }
       } else if (this.season !== 3 && this.rainLevel < 0.25) {
-        this.chirp();
+        if (this.nightLevel > 0.5) {
+          this.cricket();
+        } else {
+          this.chirp();
+        }
       }
     }, 10800);
+  }
+
+  setNight(level) {
+    this.nightLevel = level;
   }
 
   setWeather(rain, wind) {
@@ -148,6 +157,15 @@ export class AmbientAudio {
     this.tone(base, 0.021, 0.32, 0, base * 1.42);
     this.tone(base * 1.41, 0.017, 0.38, 0.23, base * 0.79);
     this.tone(base, 0.016, 0.24, 0.5, base * 1.26);
+  }
+
+  /** Gentle nocturnal cricket trill (replaces daytime birdsong cleanly in Night Mode). */
+  cricket() {
+    const base = 3950 + Math.random() * 520;
+    const pulses = 4 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < pulses; i++) {
+      this.tone(base, 0.0075, 0.055, i * 0.072, base * 1.015);
+    }
   }
 
   /** Play a resonant D-major pentatonic note (D3, E3, F#3, A3, B3 across octaves). */

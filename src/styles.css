@@ -363,7 +363,28 @@ canvas.rest {
   -webkit-backdrop-filter: blur(6px);
   color: rgba(247, 244, 236, 0.84);
   cursor: pointer;
-  transition: border-color var(--dur-quick) ease, color var(--dur-quick) ease, background var(--dur-quick) ease;
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease,
+    background var(--dur-quick) ease;
+}
+
+.guide-btn .ico {
+  transition: transform 320ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.guide-btn:hover .ico {
+  transform: scale(1.12) rotate(12deg);
+}
+
+.guide-btn.active .ico {
+  transform: rotate(180deg);
+}
+
+.guide-btn:active {
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(0.92);
 }
 
 .guide-btn:hover,
@@ -384,6 +405,32 @@ canvas.rest {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* Sliding Golden Ink Underline for Season Tabs (Rive-like state machine glide) */
+.hud-seasons {
+  position: relative;
+}
+
+.season-slider {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 1.6px;
+  width: 0;
+  opacity: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(216, 178, 99, 0.65), var(--gold-muted), rgba(244, 217, 146, 0.95));
+  box-shadow: 0 0 8px rgba(216, 178, 99, 0.45);
+  pointer-events: none;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1.24, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.hud-seasons .hud-btn.active {
+  border-bottom-color: transparent;
 }
 
 .hud-divider {
@@ -408,12 +455,16 @@ canvas.rest {
   letter-spacing: 0.03em;
   cursor: pointer;
   text-shadow: 0 1px 6px rgba(6, 18, 22, 0.65);
-  transition: color var(--dur-quick) ease, border-color var(--dur-quick) ease;
+  transition: color var(--dur-quick) ease, border-color var(--dur-quick) ease, transform 180ms cubic-bezier(0.22, 1.3, 0.36, 1);
   white-space: nowrap;
 }
 
 .hud-btn:hover {
   color: #fff;
+}
+
+.hud-btn:active {
+  transform: scale(0.95);
 }
 
 .hud-btn.active {
@@ -422,21 +473,279 @@ canvas.rest {
   border-bottom-color: var(--gold-muted);
 }
 
+/* ==========================================================================
+   Rive-Inspired Zero-WASM SVG State Machines (Weather · Audio · Magnetic CTA · Moon Lute)
+   ========================================================================== */
+
+/* 1. Morphing Weather Icon: Clear Sun -> Rain / Snow -> Storm Lightning / Blizzard */
+.ico-weather {
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+}
+
+.ico-weather .w-sun {
+  transform-origin: 11.8px 5.6px;
+  color: #ebd08c;
+  opacity: 0.95;
+  transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  animation: weatherSunSpin 16s linear infinite;
+}
+
+.ico-weather .w-cloud {
+  transform-origin: 8.5px 9.5px;
+  transition: transform 320ms cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.ico-weather .w-rain,
+.ico-weather .w-snow,
+.ico-weather .w-bolt {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+#btn-weather:hover .w-cloud {
+  transform: translateY(-0.8px) scale(1.04);
+}
+
+/* Rain / Snow active states */
+#btn-weather[data-weather='1'] .w-sun,
+#btn-weather[data-weather='2'] .w-sun {
+  opacity: 0;
+  transform: scale(0.45) translateY(3px);
+}
+
+#btn-weather[data-weather='1'] .w-cloud,
+#btn-weather[data-weather='2'] .w-cloud {
+  transform: translateY(-1.6px);
+}
+
+#btn-weather[data-weather='1'][data-winter='false'] .w-rain,
+#btn-weather[data-weather='2'][data-winter='false'] .w-rain {
+  opacity: 1;
+}
+
+#btn-weather[data-weather='1'][data-winter='true'] .w-snow,
+#btn-weather[data-weather='2'][data-winter='true'] .w-snow {
+  opacity: 1;
+}
+
+#btn-weather[data-weather='1'] .w-rain .drop {
+  animation: weatherRainDrop 0.95s ease-in infinite;
+}
+
+#btn-weather[data-weather='2'] .w-rain .drop {
+  animation: weatherRainDrop 0.56s ease-in infinite;
+}
+
+.ico-weather .w-rain .d2 { animation-delay: 0.28s; }
+.ico-weather .w-rain .d3 { animation-delay: 0.56s; }
+
+#btn-weather[data-weather='1'] .w-snow .flake,
+#btn-weather[data-weather='2'] .w-snow .flake {
+  animation: weatherSnowDrift 1.4s ease-in-out infinite;
+}
+
+.ico-weather .w-snow .f2 { animation-delay: 0.4s; }
+.ico-weather .w-snow .f3 { animation-delay: 0.8s; }
+
+#btn-weather[data-weather='2'][data-winter='false'] .w-bolt {
+  opacity: 1;
+  animation: weatherBoltFlash 2.2s ease-in-out infinite;
+}
+
+#btn-weather[data-weather='2'] .w-cloud {
+  animation: weatherCloudSway 1.5s ease-in-out infinite;
+}
+
+@keyframes weatherSunSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes weatherRainDrop {
+  0% { opacity: 0; transform: translate(0.5px, -1.6px); }
+  25% { opacity: 0.95; }
+  85% { opacity: 0.85; transform: translate(-1px, 2.2px); }
+  100% { opacity: 0; transform: translate(-1.4px, 3px); }
+}
+
+@keyframes weatherSnowDrift {
+  0% { opacity: 0; transform: translate(0, -1.5px) scale(0.7); }
+  35% { opacity: 0.95; transform: translate(-0.8px, 0.4px) scale(1); }
+  75% { opacity: 0.8; transform: translate(0.8px, 1.8px) scale(0.95); }
+  100% { opacity: 0; transform: translate(0.2px, 2.8px) scale(0.6); }
+}
+
+@keyframes weatherBoltFlash {
+  0%, 72%, 100% { opacity: 0.25; transform: scale(0.92); }
+  78%, 84% { opacity: 1; transform: scale(1.08); }
+  81% { opacity: 0.4; }
+}
+
+@keyframes weatherCloudSway {
+  0%, 100% { transform: translate(-0.4px, -1.6px); }
+  50% { transform: translate(0.8px, -1.6px); }
+}
+
+/* 2. Morphing Day Sun <-> Night Crescent Moon & Twinkling Stars */
+.ico-night {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.ico-night .n-sun,
+.ico-night .n-moon {
+  transform-origin: 9px 9px;
+  transition: transform 380ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 260ms ease;
+}
+
+.ico-night .n-sun {
+  color: #f0cf80;
+  opacity: 0.96;
+  transform: scale(1) rotate(0deg);
+}
+
+.ico-night .n-moon {
+  color: #bfd7f8;
+  opacity: 0;
+  transform: scale(0.42) rotate(-65deg);
+}
+
+#btn-night:hover .n-sun {
+  transform: scale(1.08) rotate(24deg);
+}
+
+#btn-night.active .n-sun {
+  opacity: 0;
+  transform: scale(0.38) rotate(75deg);
+}
+
+#btn-night.active .n-moon {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+#btn-night.active:hover .n-moon {
+  transform: scale(1.08) rotate(-10deg);
+}
+
+#btn-night.active .n-star.s1 {
+  animation: starTwinkle 2.1s ease-in-out infinite;
+}
+
+#btn-night.active .n-star.s2 {
+  animation: starTwinkle 2.1s ease-in-out 0.65s infinite;
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.22); }
+}
+
+/* 3. Living Audio Soundwaves & Animated Mute Slash */
+.ico-audio {
+  width: 16px;
+  height: 16px;
+}
+
+.ico-audio .a-wave {
+  transform-origin: 9.5px 9px;
+  opacity: 0.18;
+  transform: scale(0.72);
+  transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.ico-audio .a-mute {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 0;
+  opacity: 0.82;
+  transition: stroke-dashoffset 280ms var(--ease-enter), opacity 220ms ease;
+}
+
+#btn-audio.active .a-mute {
+  stroke-dashoffset: 18;
+  opacity: 0;
+}
+
+#btn-audio.active .a-wave {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#btn-audio.active .a-wave.w1 {
+  animation: audioWaveBreath 1.7s ease-in-out infinite;
+}
+
+#btn-audio.active .a-wave.w2 {
+  animation: audioWaveBreath 1.7s ease-in-out 0.26s infinite;
+}
+
+@keyframes audioWaveBreath {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+/* 3. Magnetic Ink-Sheen Pavilion CTA Button & Rotating Arrow */
 .hud-btn.hud-cta {
+  position: relative;
+  overflow: hidden;
   padding: 6px 12px;
   border: 1px solid var(--hairline-light);
   border-radius: 2px;
   color: var(--paper-on-dark);
-  background: rgba(10, 26, 30, 0.32);
+  background: rgba(10, 26, 30, 0.36);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  transition: background var(--dur-quick) ease, border-color var(--dur-quick) ease, color var(--dur-quick) ease;
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    background var(--dur-quick) ease,
+    border-color var(--dur-quick) ease,
+    color var(--dur-quick) ease;
+}
+
+.hud-btn.hud-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgba(244, 217, 146, 0.26) 50%, transparent 78%);
+  transform: translateX(-130%);
+  transition: transform 560ms var(--ease-enter);
+  pointer-events: none;
+}
+
+.hud-btn.hud-cta:hover::after {
+  transform: translateX(130%);
 }
 
 .hud-btn.hud-cta:hover {
-  background: rgba(168, 56, 36, 0.82);
-  border-color: rgba(227, 144, 110, 0.75);
+  background: rgba(168, 56, 36, 0.84);
+  border-color: rgba(227, 144, 110, 0.78);
   color: #fff;
+}
+
+.hud-btn.hud-cta:active {
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(0.95);
+}
+
+.cta-arrow {
+  width: 13px;
+  height: 13px;
+  transition: transform 360ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.hud-btn.hud-cta:hover .cta-arrow {
+  transform: translateY(2px);
+}
+
+.hud-btn.hud-cta.is-inside .cta-arrow {
+  transform: rotate(180deg);
+}
+
+.hud-btn.hud-cta.is-inside:hover .cta-arrow {
+  transform: rotate(180deg) translateY(2px);
 }
 
 .author {
@@ -774,9 +1083,37 @@ canvas.rest {
   color: #f3e2b7;
 }
 
+.ico-lute-bars {
+  width: 13px;
+  height: 13px;
+  color: var(--gold-muted);
+}
+
+.ico-lute-bars .lbar {
+  transform-origin: center;
+  transition: transform 220ms ease;
+}
+
 .idx-btn.idx-zither.playing {
   background: rgba(216, 178, 99, 0.24);
   color: #fff6dc;
+}
+
+.idx-btn.idx-zither.playing .lbar.b1 {
+  animation: luteBarPulse 0.82s ease-in-out infinite;
+}
+
+.idx-btn.idx-zither.playing .lbar.b2 {
+  animation: luteBarPulse 0.68s ease-in-out 0.16s infinite;
+}
+
+.idx-btn.idx-zither.playing .lbar.b3 {
+  animation: luteBarPulse 0.92s ease-in-out 0.32s infinite;
+}
+
+@keyframes luteBarPulse {
+  0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+  50% { transform: scaleY(1.12); opacity: 1; }
 }
 
 .idx-btn.idx-zither-stop {
@@ -2205,6 +2542,17 @@ canvas.rest {
   color: #21453f;
 }
 
+.btn-copy-email.stamping {
+  animation: stampThud 380ms cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+
+@keyframes stampThud {
+  0% { transform: scale(1); }
+  32% { transform: scale(0.91); }
+  68% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
 .modal-credit {
   margin: 10px 0 0;
   font-style: italic;
@@ -2343,15 +2691,17 @@ canvas.rest {
     gap: 4px;
   }
 
-  /* Compact icon-only Weather & Audio triggers on mobile so all 4 seasons + CTA button fit 100% inside 360px+ with zero clipping */
+  /* Compact icon-only Weather, Night & Audio triggers on mobile so all 4 seasons + CTA button fit 100% inside 360px+ with zero clipping */
   #btn-weather span,
+  #btn-night span,
   #btn-audio span {
     display: none;
   }
 
   #btn-weather,
+  #btn-night,
   #btn-audio {
-    width: 30px;
+    width: 28px;
     padding: 4px;
     justify-content: center;
   }
@@ -2522,8 +2872,17 @@ canvas.rest {
 @media (prefers-reduced-motion: reduce) {
   .mist-layer,
   .crest-ripple,
-  #scroll-cue .ico {
-    animation: none;
+  #scroll-cue .ico,
+  .ico-weather .w-sun,
+  .ico-weather .w-rain .drop,
+  .ico-weather .w-snow .flake,
+  .ico-weather .w-bolt,
+  .ico-weather .w-cloud,
+  .ico-audio .a-wave,
+  .ico-night .n-star,
+  .ico-lute-bars .lbar,
+  .btn-copy-email.stamping {
+    animation: none !important;
   }
   .crest-stroke,
   .crest-water {
