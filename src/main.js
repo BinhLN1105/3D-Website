@@ -127,12 +127,8 @@ async function boot() {
   let hoveredArtifactId = null;
 
   let tapStart = null;
-  let pinchStartDist = 0;
-  let pinchStartZoom = 1;
-  let pinchStartScroll = 0;
+  let pinchPrevDist = 0;
   let wasPinching = false;
-  let pinchAutoLocked = false;
-  let fastAutoGlide = false;
   let slowEase = !prefersReducedMotion;
   let elapsed = 0;
   let lastFrameMs = 0;
@@ -499,11 +495,8 @@ async function boot() {
     activePointers.set(e.pointerId, pt);
     tapStart = activePointers.size === 1 && !wasPinching ? pt : null;
     if (activePointers.size === 2) {
-      pinchStartDist = Math.max(1, pinchDistance());
-      pinchStartZoom = targetView.zoom;
-      pinchStartScroll = targetScroll;
+      pinchPrevDist = Math.max(1, pinchDistance());
       wasPinching = true;
-      pinchAutoLocked = fastAutoGlide;
       tapStart = null;
       slowEase = false;
     }
@@ -549,69 +542,51 @@ async function boot() {
 
     activePointers.set(e.pointerId, { x, y });
 
-    // Two-finger pinch zoom with Auto-Commit Fast Glide:
-    // Once user crosses the entry/exit threshold, manual pinch locks out and the camera zips smoothly into/out of the pavilion!
+    // 100% manual two-finger pinch zoom-in / zoom-out mirroring PC wheel scroll (zero auto-commit or snap-back)
     if (activePointers.size === 2) {
-      if (pinchAutoLocked || fastAutoGlide) return;
-      const ratio = Math.max(0.25, pinchDistance() / Math.max(1, pinchStartDist));
-      if (pinchStartScroll > 0.12) {
-        // Started inside pavilion: gentle pinch-in past threshold immediately launches fast auto-exit to lake!
-        if (ratio <= 0.86) {
-          pinchAutoLocked = true;
-          fastAutoGlide = true;
-          exitPavilion();
+      const curDist = Math.max(1, pinchDistance());
+      const logStep = Math.log(curDist / Math.max(1, pinchPrevDist));
+      pinchPrevDist = curDist;
+      const scrollDelta = logStep * 0.92;
+
+      if (targetScroll <= 1e-4 && (scrollDelta < 0 || targetView.zoom > 1.001)) {
+        // Already at full lake panorama: allow gentle extra zoom-out (1.0 -> 1.46) and smoothly return before entering pavilion
+        const nextZoom = targetView.zoom * Math.exp(-scrollDelta * 0.65);
+        if (nextZoom < 1) {
           setZoom(1);
-          return;
-        }
-        const scrollDelta = ratio < 1 ? -(1 - ratio) * 1.4 : (ratio - 1) * 0.8;
-        targetScroll = clamp01(pinchStartScroll + scrollDelta);
-      } else {
-        // Started outside on lake: manual orbit zoom down to 0.78, then crossing threshold launches fast auto-entry into pavilion!
-        const desiredZoom = pinchStartZoom / ratio;
-        if (desiredZoom < 0.78) {
-          const previewScroll = clamp01((0.78 - desiredZoom) / 0.24);
-          if (previewScroll >= 0.22) {
-            pinchAutoLocked = true;
-            fastAutoGlide = true;
-            setZoom(1);
-            enterPavilion();
-            return;
-          }
-          setZoom(0.78);
-          targetScroll = previewScroll;
+          targetScroll = clamp01(1 - nextZoom);
         } else {
+          setZoom(nextZoom);
           targetScroll = 0;
-          setZoom(desiredZoom);
         }
+      } else {
+        setZoom(1);
+        targetScroll = clamp01(targetScroll + scrollDelta);
+      }
+
+      if (targetScroll < 0.6) {
+        hoveredArtifactId = null;
+        ui.hideTooltip();
+        canvas.classList.remove('pointer');
       }
       return;
     }
 
-    // Prevent micro-jump from remaining finger right after a 2-finger pinch or during fast auto-glide
-    if (wasPinching || fastAutoGlide) return;
+    // Prevent micro-jump from remaining finger right after lifting one finger of a 2-finger pinch
+    if (wasPinching) return;
 
     if (tapStart && Math.hypot(x - tapStart.x, y - tapStart.y) < 6) return;
     tapStart = null;
-    if (scrollProgress < 0.35) {
+    if (scrollProgress < 0.45) {
       slowEase = false;
       canvas.classList.add('dragging');
       orbitBy(x - prev.x, y - prev.y);
     }
   });
 
-  function finishPinchSnap() {
-    if (!wasPinching) return;
+  function clearPinchState() {
     wasPinching = false;
-    if (pinchAutoLocked) {
-      pinchAutoLocked = false;
-      return;
-    }
-    // Gently return tiny uncommitted drags back to clean rest pose (0 or 1)
-    if (pinchStartScroll > 0.5) {
-      targetScroll = 1;
-    } else if (targetScroll > 0.02) {
-      targetScroll = 0;
-    }
+    pinchPrevDist = 0;
   }
 
   canvas.addEventListener('pointerup', (e) => {
@@ -622,7 +597,7 @@ async function boot() {
     tapStart = null;
     if (activePointers.size === 0) {
       canvas.classList.remove('dragging');
-      finishPinchSnap();
+      clearPinchState();
     }
   });
 
@@ -631,7 +606,7 @@ async function boot() {
     tapStart = null;
     if (!activePointers.size) {
       canvas.classList.remove('dragging');
-      finishPinchSnap();
+      clearPinchState();
     }
   }
 
@@ -792,14 +767,11 @@ async function boot() {
       }
     }
 
-    // Smoothly damp scroll progress along the lake -> pavilion stone table path (2x brisk glide when pinch auto-commits!)
+    // Smoothly damp scroll progress along the lake -> pavilion stone table path (1:1 manual parity for PC wheel & mobile pinch)
     const prevScroll = scrollProgress;
-    const scrollRate = prefersReducedMotion ? 10 : fastAutoGlide ? 8.6 : 4.2;
+    const scrollRate = prefersReducedMotion ? 10 : 4.2;
     scrollProgress = lerp(scrollProgress, targetScroll, 1 - Math.exp(-dt * scrollRate));
-    if (Math.abs(scrollProgress - targetScroll) < 0.008) {
-      if (Math.abs(scrollProgress - targetScroll) < 1e-4) scrollProgress = targetScroll;
-      fastAutoGlide = false;
-    }
+    if (Math.abs(scrollProgress - targetScroll) < 1e-4) scrollProgress = targetScroll;
     const scrollMoved = Math.abs(scrollProgress - prevScroll) > 1e-4;
 
     ui.updateScrollState(scrollProgress);
